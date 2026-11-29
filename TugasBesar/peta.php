@@ -499,6 +499,12 @@ require_once __DIR__ . "/includes/header.php";
     function perbaruiSegmen() {
         if (!segmenRuteEl) { return; }
         segmenRuteEl.innerHTML = "";
+        if (hariRute === 0 && grupRute().length > 1) {
+            var catatan = document.createElement("li");
+            catatan.className = "peta-rute-catatan";
+            catatan.textContent = "Tautan Google Maps dibuka per hari; pilih Hari 1/2/\u2026 untuk membuka rute hari itu.";
+            segmenRuteEl.appendChild(catatan);
+        }
         grupTampil().forEach(function (g) {
             var info = infoHari[g.hari];
             var li = document.createElement("li");
@@ -520,13 +526,20 @@ require_once __DIR__ . "/includes/header.php";
         });
     }
 
+    /* Google Maps hanya bisa satu perjalanan. Mode "Semua hari" tidak boleh
+       menggabungkan hari berbeda, jadi tautannya menunggu satu hari dipilih. */
     function perbaruiTautan() {
         var titik = hitungTitik(grupTampil());
         if (mapsRuteEl) {
-            if (titik.length < 2) {
+            mapsRuteEl.textContent = hariRute > 0 ? "Buka Hari " + hariRute + " di Maps" : "Google Maps per hari";
+            if (hariRute === 0) {
                 mapsRuteEl.href = "https://www.google.com/maps";
                 mapsRuteEl.setAttribute("aria-disabled", "true");
-                mapsRuteEl.title = "Tambahkan minimal dua destinasi pada hari ini.";
+                mapsRuteEl.title = "Rute Google Maps hanya untuk satu hari. Pilih Hari 1/2/\u2026 di atas untuk membuka rute hari itu.";
+            } else if (titik.length < 2) {
+                mapsRuteEl.href = "https://www.google.com/maps";
+                mapsRuteEl.setAttribute("aria-disabled", "true");
+                mapsRuteEl.title = "Hari ini baru punya satu destinasi; tambahkan minimal dua.";
             } else {
                 var asal = titik[0];
                 var akhir = titik[titik.length - 1];
@@ -540,8 +553,8 @@ require_once __DIR__ . "/includes/header.php";
                 mapsRuteEl.removeAttribute("aria-disabled");
                 mapsRuteEl.href = url;
                 mapsRuteEl.title = titik.length > 11
-                    ? "Google Maps menerima maksimal 11 titik; tautan memakai titik awal, 9 titik antara, dan tujuan akhir."
-                    : "Buka rute " + (hariRute > 0 ? "hari ini " : "rencana ") + "di Google Maps";
+                    ? "Google Maps menerima maksimal 11 titik; tautan memakai titik awal, 9 titik antara, dan tujuan akhir Hari " + hariRute + "."
+                    : "Buka rute Hari " + hariRute + " di Google Maps";
             }
         }
         if (gpxRuteEl) { gpxRuteEl.disabled = titik.length < 2; }
@@ -578,6 +591,11 @@ require_once __DIR__ . "/includes/header.php";
     }
 
     if (gpxRuteEl) { gpxRuteEl.addEventListener("click", unduhGpx); }
+    if (mapsRuteEl) {
+        mapsRuteEl.addEventListener("click", function (e) {
+            if (mapsRuteEl.getAttribute("aria-disabled") === "true") { e.preventDefault(); }
+        });
+    }
     if (semuaRuteEl) {
         semuaRuteEl.addEventListener("click", function () {
             var b = null;
