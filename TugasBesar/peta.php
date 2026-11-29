@@ -410,6 +410,8 @@ require_once __DIR__ . "/includes/header.php";
             if (!rute.geometry || !rute.geometry.coordinates) { return; }
             layerRute.clearLayers();
             var garis = rute.geometry.coordinates.map(function (c) { return [c[1], c[0]]; });
+            /* Tepi gelap di bawah garis emas agar rute tidak menyatu dengan garis peta dan pin. */
+            L.polyline(garis, { color: "#3F2D1B", weight: 9, opacity: 0.55 }).addTo(layerRute);
             L.polyline(garis, { color: "#C5A15A", weight: 5, opacity: 0.95 }).addTo(layerRute);
             var km = (rute.distance / 1000).toFixed(1).replace(".", ",");
             var menit = Math.max(1, Math.round(rute.duration / 60));
