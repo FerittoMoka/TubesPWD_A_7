@@ -233,7 +233,7 @@ $total_min     = $data_rencana["min"];
 $total_maks    = $data_rencana["maks"];
 $jarak_total   = $data_rencana["km"];
 $baris_bagi    = ambil_bagi_pemilik($conn, $uid);
-$token_bagi    = ($baris_bagi !== null && !bagi_kedaluwarsa($baris_bagi)) ? (string) $baris_bagi["token"] : "";
+$token_bagi    = ambil_token_bagi($conn, $uid);
 $tautan_bagi   = $token_bagi !== "" ? url_rencana_publik($token_bagi) : "";
 $tautan_langganan = ($token_bagi !== "" && !bagi_terkunci($baris_bagi) && $tanggal_mulai !== "")
     ? url_rencana_ics($token_bagi, true) : "";

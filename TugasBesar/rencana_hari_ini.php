@@ -15,85 +15,39 @@ header("Referrer-Policy: no-referrer");
 pastikan_rencana_hari($conn);
 pastikan_rencana_bagi($conn);
 
-function url_hari_ini($token, $hari = 0) {
-    $url = url_absolut("rencana_hari_ini.php") . "?token=" . rawurlencode((string) $token);
-    return $hari > 0 ? $url . "&hari=" . (int) $hari : $url;
-}
-
 $token = trim((string) ($_GET["token"] ?? ""));
 $baris = ambil_baris_bagi($conn, $token);
 
 if ($baris === null) {
-    http_response_code(404);
     $judul = "Tautan tidak ditemukan";
-    require_once __DIR__ . "/includes/header.php";
-    ?>
-    <div class="wadah">
-        <div class="halaman-isi">
-            <div class="panel">
-                <h1>Tautan tidak ditemukan</h1>
-                <p>Tautan ini tidak valid, sudah dimatikan, atau sudah kedaluwarsa.</p>
-                <p><a class="tombol" href="<?php echo BASE_URL; ?>index.php">Ke Beranda</a></p>
-            </div>
-        </div>
-    </div>
-    <?php
-    require_once __DIR__ . "/includes/footer.php";
+    $pesan_tidak_ada = "Tautan ini tidak valid, sudah dimatikan, atau sudah kedaluwarsa.";
+    require __DIR__ . "/includes/bagi_tidak_ada.php";
     exit;
 }
 
 /* ---------- Kode akses (sama seperti halaman publik) ---------- */
-$pesan_kode = "";
-if ($_SERVER["REQUEST_METHOD"] === "POST" && bagi_terkunci($baris) && ($_POST["aksi"] ?? "") !== "salin") {
-    if (!verify_csrf_token($_POST["csrf_token"] ?? "")) {
-        $pesan_kode = "Sesi sudah berakhir. Muat ulang halaman lalu coba lagi.";
-    } elseif (bagi_terlalu_banyak_coba($token)) {
-        http_response_code(429);
-        $pesan_kode = "Terlalu banyak percobaan. Tunggu satu menit lalu coba lagi.";
-    } elseif (password_verify((string) ($_POST["kode"] ?? ""), (string) $baris["kode_hash"])) {
-        buka_bagi($baris);
-        reset_coba_kode($token);
-        header("Location: " . url_hari_ini($token, (int) ($_GET["hari"] ?? 0)));
-        exit;
-    } else {
-        catat_coba_kode($token);
-        $pesan_kode = "Kode akses salah. Periksa lagi angka dari pemilik rencana.";
-    }
+$tautan_halaman = url_rencana_hari_ini($token, (int) ($_GET["hari"] ?? 0));
+list($pesan_kode, $kode_terbuka) = bagi_proses_kode($baris, $token);
+if ($kode_terbuka) {
+    header("Location: " . $tautan_halaman);
+    exit;
 }
 
 if (!bagi_sudah_terbuka($baris)) {
     $judul = "Mode Perjalanan";
     require_once __DIR__ . "/includes/header.php";
-    ?>
-    <div class="wadah">
-        <div class="halaman-isi">
-            <div class="bagi-kepala">
-                <p class="eyebrow">Mode perjalanan</p>
-                <h1>Kode akses diperlukan</h1>
-                <p class="kecil">Pemilik rencana memasang kode akses untuk tautan ini.</p>
-            </div>
-            <div class="panel">
-                <?php if ($pesan_kode !== "") { ?><p class="error"><?php echo e($pesan_kode); ?></p><?php } ?>
-                <form method="post" action="<?php echo e(url_hari_ini($token, (int) ($_GET["hari"] ?? 0))); ?>" class="bagi-kode bagi-kode-lebar">
-                    <?php echo csrf_field(); ?>
-                    <label for="kode-akses">Kode akses</label>
-                    <input type="text" id="kode-akses" name="kode" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off" required="required" />
-                    <button type="submit" class="tombol">Buka</button>
-                </form>
-                <p class="kecil">Minta kode 4&ndash;6 angka kepada pemilik rencana. <a href="<?php echo e(url_rencana_publik($token)); ?>">Lihat rencana lengkap</a></p>
-            </div>
-        </div>
-    </div>
-    <?php
+    $kode_eyebrow = "Mode perjalanan";
+    $kode_aksi = $tautan_halaman;
+    $kode_tombol = "Buka";
+    $kode_keterangan = ".";
+    $kode_tautan = url_rencana_publik($token);
+    require __DIR__ . "/includes/bagi_kode.php";
     require_once __DIR__ . "/includes/footer.php";
     exit;
 }
 
 /* ---------- Data rencana ---------- */
-if (empty($_SESSION["bagi_dihitung"][$token])) {
-    catat_akses_bagi($conn, $token);
-    $_SESSION["bagi_dihitung"][$token] = true;
-}
+catat_akses_bagi($conn, $token);
 
 $data = muat_rencana_pengguna($conn, (int) $baris["user_id"]);
 $tampil_biaya = (int) $baris["tanpa_biaya"] === 0;
@@ -178,7 +132,7 @@ $judul_halaman = "Hari ke-" . $hari_pilih;
                     $tgl_pil = $data["jadwal"][$h_pil]["tanggal"] ?? null;
                     if ($tgl_pil !== null) { $label_pil .= " \u00b7 " . tanggal_ringkas($tgl_pil); }
                 ?>
-                    <a class="chip<?php echo $h_pil === $hari_pilih ? " aktif" : ""; ?>" href="<?php echo e(url_hari_ini($token, $h_pil)); ?>"<?php echo $h_pil === $hari_pilih ? ' aria-current="page"' : ""; ?>><?php echo e($label_pil); ?></a>
+                    <a class="chip<?php echo $h_pil === $hari_pilih ? " aktif" : ""; ?>" href="<?php echo e(url_rencana_hari_ini($token, $h_pil)); ?>"<?php echo $h_pil === $hari_pilih ? ' aria-current="page"' : ""; ?>><?php echo e($label_pil); ?></a>
                 <?php } ?>
             </div>
         <?php } ?>

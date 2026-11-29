@@ -1,5 +1,6 @@
 <?php
 // Tautan berbagi hanya-baca untuk Rencana Dolan dan ekspor jadwal ke kalender (.ics).
+require_once __DIR__ . "/csrf.php";
 require_once __DIR__ . "/rencana_jadwal.php";
 
 function pastikan_rencana_bagi($conn) {
@@ -93,11 +94,6 @@ function ambil_baris_bagi($conn, $token) {
     return $baris ?: null;
 }
 
-function cari_pemilik_token($conn, $token) {
-    $baris = ambil_baris_bagi($conn, $token);
-    return $baris ? (int) $baris["user_id"] : 0;
-}
-
 /* Baris milik pemilik, termasuk yang sudah kedaluwarsa (untuk panel bagikan). */
 function ambil_bagi_pemilik($conn, $uid) {
     $st = @mysqli_prepare($conn, "SELECT user_id, token, kode_hash, tanpa_biaya, jumlah_buka,
@@ -175,13 +171,15 @@ function simpan_tanpa_biaya_bagi($conn, $uid, $tanpa) {
     return (bool) $ok;
 }
 
-/* Catat satu kunjungan tautan (dipakai halaman publik sekali per sesi). */
+/* Catat satu kunjungan tautan, sekali per sesi supaya angka di panel pemilik tidak menggelembung. */
 function catat_akses_bagi($conn, $token) {
+    if (!empty($_SESSION["bagi_dihitung"][$token])) { return false; }
     $st = @mysqli_prepare($conn, "UPDATE rencana_bagi SET jumlah_buka = jumlah_buka + 1, terakhir_diakses = NOW() WHERE token = ?");
     if (!$st) { return false; }
     mysqli_stmt_bind_param($st, "s", $token);
     $ok = mysqli_stmt_execute($st);
     mysqli_stmt_close($st);
+    $_SESSION["bagi_dihitung"][$token] = true;
     return (bool) $ok;
 }
 
@@ -236,6 +234,29 @@ function reset_coba_kode($token) {
     unset($_SESSION["bagi_coba_" . (string) $token]);
 }
 
+/* Proses kiriman form kode akses untuk halaman mana pun yang memakai tautan berbagi.
+   Hasil: array(pesan galat, benar_bila_kode_baru_terbuka). Pemanggil hanya perlu
+   mengalihkan halaman bila penanda kedua true; pesan pertama untuk ditampilkan. */
+function bagi_proses_kode($baris, $token) {
+    if ($_SERVER["REQUEST_METHOD"] !== "POST" || !isset($_POST["kode"]) || !bagi_terkunci($baris)) {
+        return array("", false);
+    }
+    if (!verify_csrf_token($_POST["csrf_token"] ?? "")) {
+        return array("Sesi sudah berakhir. Muat ulang halaman lalu coba lagi.", false);
+    }
+    if (bagi_terlalu_banyak_coba($token)) {
+        http_response_code(429);
+        return array("Terlalu banyak percobaan. Tunggu satu menit lalu coba lagi.", false);
+    }
+    if (!password_verify((string) $_POST["kode"], (string) $baris["kode_hash"])) {
+        catat_coba_kode($token);
+        return array("Kode akses salah. Periksa lagi angka dari pemilik rencana.", false);
+    }
+    buka_bagi($baris);
+    reset_coba_kode($token);
+    return array("", true);
+}
+
 /* ---------- Salin rencana dari tautan publik ---------- */
 
 /* Salin isi rencana pemilik tautan ke akun penerima. Rencana penerima diganti seluruhnya,
@@ -254,51 +275,30 @@ function salin_rencana_bagi($conn, $token, $uid) {
 
     /* Rencana penerima disimpan dulu agar bisa dibatalkan dari halaman Rencana. */
     simpan_snapshot_rencana($conn, $uid, "salin_rencana");
-    $jam_pemilik = ambil_jam_mulai_hari($conn, $pemilik);
-    $jumlah = 0;
 
+    $item = array();
+    foreach ($data["hari"] as $h => $blok) {
+        if ((int) $h > 7) { continue; }
+        $urutan = 0;
+        foreach ($blok["item"] as $it) {
+            $urutan++;
+            $item[] = array("d" => (int) $it["did"], "h" => (int) $h, "u" => $urutan);
+        }
+    }
+    $jam = array();
+    foreach (ambil_jam_mulai_hari($conn, $pemilik) as $h_jam => $jam_teks) {
+        if ((int) $h_jam > 7) { continue; }
+        $jam[] = array("h" => (int) $h_jam, "jam" => $jam_teks);
+    }
+
+    /* Tanggal yang sudah lewat tidak ikut disalin agar hari tutup tidak salah dicek. */
+    $tanggal = (string) $data["tanggal_mulai"];
+    $tgl_simpan = tanggal_valid($tanggal) ? $tanggal : null;
+
+    $jumlah = 0;
     mysqli_begin_transaction($conn);
     try {
-        $del = mysqli_prepare($conn, "DELETE FROM wishlists WHERE user_id = ?");
-        mysqli_stmt_bind_param($del, "i", $uid);
-        mysqli_stmt_execute($del);
-        mysqli_stmt_close($del);
-
-        $ins = mysqli_prepare($conn, "INSERT INTO wishlists (user_id, destination_id, hari_ke, urutan) VALUES (?, ?, ?, ?)");
-        foreach ($data["hari"] as $h => $blok) {
-            if ((int) $h > 7) { continue; }
-            $urutan = 0;
-            foreach ($blok["item"] as $it) {
-                $urutan++;
-                $did = (int) $it["did"];
-                mysqli_stmt_bind_param($ins, "iiii", $uid, $did, $h, $urutan);
-                mysqli_stmt_execute($ins);
-                $jumlah++;
-            }
-        }
-        mysqli_stmt_close($ins);
-
-        $ins_jam = mysqli_prepare($conn, "INSERT INTO rencana_hari (user_id, hari_ke, jam_mulai) VALUES (?, ?, ?)
-            ON DUPLICATE KEY UPDATE jam_mulai = VALUES(jam_mulai)");
-        foreach ($jam_pemilik as $h_jam => $jam_teks) {
-            $menit = jam_ke_menit($jam_teks);
-            if ($menit === null || (int) $h_jam > 7) { continue; }
-            $jam_simpan = jam_input($menit) . ":00";
-            $hari_simpan = (int) $h_jam;
-            mysqli_stmt_bind_param($ins_jam, "iis", $uid, $hari_simpan, $jam_simpan);
-            mysqli_stmt_execute($ins_jam);
-        }
-        mysqli_stmt_close($ins_jam);
-
-        /* Tanggal yang sudah lewat tidak ikut disalin agar hari tutup tidak salah dicek. */
-        $tanggal = (string) $data["tanggal_mulai"];
-        $tgl_simpan = tanggal_valid($tanggal) ? $tanggal : null;
-        $st_tgl = mysqli_prepare($conn, "INSERT INTO rencana_meta (user_id, tanggal_mulai) VALUES (?, ?)
-            ON DUPLICATE KEY UPDATE tanggal_mulai = VALUES(tanggal_mulai)");
-        mysqli_stmt_bind_param($st_tgl, "is", $uid, $tgl_simpan);
-        mysqli_stmt_execute($st_tgl);
-        mysqli_stmt_close($st_tgl);
-
+        $jumlah = ganti_isi_rencana($conn, $uid, $item, $jam, $tgl_simpan);
         mysqli_commit($conn);
     } catch (Throwable $ex) {
         mysqli_rollback($conn);
@@ -322,6 +322,12 @@ function url_absolut($relatif) {
 /* Alamat lengkap untuk dibagikan; memakai host permintaan saat tersedia. */
 function url_rencana_publik($token) {
     return url_absolut("rencana_publik.php") . "?token=" . rawurlencode((string) $token);
+}
+
+/* Alamat mode perjalanan; $hari = 0 membuka hari ini menurut tanggal mulai. */
+function url_rencana_hari_ini($token, $hari = 0) {
+    $url = url_absolut("rencana_hari_ini.php") . "?token=" . rawurlencode((string) $token);
+    return $hari > 0 ? $url . "&hari=" . (int) $hari : $url;
 }
 
 /* Alamat ekspor .ics; $langganan = true untuk URL langganan kalender. */

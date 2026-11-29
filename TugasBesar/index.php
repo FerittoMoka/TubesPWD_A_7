@@ -180,8 +180,10 @@ try {
 }
 
 /* Status buka dihitung sekali per destinasi untuk chip "Buka sekarang". */
+$jml_buka = 0;
 foreach ($semua as $i_b => $d_b) {
     $semua[$i_b]["_buka"] = status_buka($d_b["jam_buka"] ?? "");
+    if ($semua[$i_b]["_buka"] === "buka") { $jml_buka++; }
 }
 
 /* Sebagian data lama belum mengisi kolom wilayah; tebak dari teks lokasi agar filter tetap berguna. */
@@ -196,8 +198,6 @@ foreach ($semua as $i_w => $d_w) {
 }
 
 $ada_filter = ($cari !== "" || count($mood_list) > 0 || count($kat_list) > 0 || count($wil_list) > 0 || $buka);
-$jml_buka = 0;
-foreach ($semua as $d_buka) { if (($d_buka["_buka"] ?? "") === "buka") { $jml_buka++; } }
 
 // Nama filter aktif untuk judul hasil
 $label_filter = array();
@@ -231,15 +231,14 @@ $hero_kartu = count($semua) >= 3 ? array_slice($urut, 0, 6) : array_slice($semua
 
 // Tentukan baris mana yang tampil pada kondisi awal
 $jml_cocok = 0;
+$ada_baris_tampil = false;
 foreach ($semua as $i => $d) {
     $cocok = cocok_filter($d, $mood_list, $kat_list, $wil_list, $cari, $buka);
-    $semua[$i]["_cocok"] = $cocok;
     $semua[$i]["_unggulan"] = in_array((int) $d["id"], $id_unggulan, true);
     $semua[$i]["_tampil"] = $cocok && ($ada_filter || !$semua[$i]["_unggulan"]);
     if ($cocok) { $jml_cocok++; }
+    if ($semua[$i]["_tampil"]) { $ada_baris_tampil = true; }
 }
-$ada_baris_tampil = false;
-foreach ($semua as $d) { if ($d["_tampil"]) { $ada_baris_tampil = true; } }
 $kosong_karena_filter = (!$gagal_muat && $ada_filter && $jml_cocok === 0);
 ?>
 

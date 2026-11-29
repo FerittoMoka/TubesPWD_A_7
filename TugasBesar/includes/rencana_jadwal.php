@@ -332,19 +332,6 @@ function muat_rencana_pengguna($conn, $uid) {
 
 /* ---------- Optimasi urutan rute satu hari ---------- */
 
-/* Jarak total (km) bila item dikunjungi berurutan seperti sekarang. */
-function total_jarak_urut($items) {
-    $total = 0.0;
-    $sebelum = null;
-    foreach ($items as $it) {
-        if ($sebelum !== null) {
-            $total += jarak_km($sebelum["latitude"], $sebelum["longitude"], $it["latitude"], $it["longitude"]);
-        }
-        $sebelum = $it;
-    }
-    return $total;
-}
-
 /* Biaya satu urutan indeks pada matriks jarak. */
 function biaya_urutan($rute, $jarak) {
     $total = 0.0;
@@ -478,14 +465,8 @@ function simpan_snapshot_rencana($conn, $uid, $aksi) {
         mysqli_stmt_close($st);
     }
 
-    $st = @mysqli_prepare($conn, "SELECT hari_ke, TIME_FORMAT(jam_mulai, '%H:%i') AS jam FROM rencana_hari WHERE user_id = ?");
-    if ($st) {
-        mysqli_stmt_bind_param($st, "i", $uid);
-        mysqli_stmt_execute($st);
-        foreach (mysqli_fetch_all(mysqli_stmt_get_result($st), MYSQLI_ASSOC) as $b) {
-            $isi["jam"][] = array("h" => (int) $b["hari_ke"], "jam" => (string) $b["jam"]);
-        }
-        mysqli_stmt_close($st);
+    foreach (ambil_jam_mulai_hari($conn, $uid) as $h => $jam) {
+        $isi["jam"][] = array("h" => (int) $h, "jam" => (string) $jam);
     }
     $isi["tanggal"] = ambil_tanggal_mulai($conn, $uid);
 
@@ -529,6 +510,58 @@ function label_aksi_snapshot($aksi) {
     return $label[(string) $aksi] ?? "ubah rencana";
 }
 
+/* Ganti seluruh isi rencana dari data mentah: item (d=destinasi, h=hari, u=urutan),
+   jam (h + "HH:MM"), dan tanggal mulai yang sudah divalidasi (null = tanggal kosong).
+   Dipakai pemulihan riwayat dan salin rencana. Tanpa transaksi; pemanggil yang membungkus.
+   Destinasi yang sudah dihapus admin dilewati. Mengembalikan jumlah item yang disimpan. */
+function ganti_isi_rencana($conn, $uid, $item, $jam, $tanggal) {
+    $ada = array();
+    $q = @mysqli_query($conn, "SELECT id FROM destinations");
+    while ($q && ($d = mysqli_fetch_assoc($q))) { $ada[(int) $d["id"]] = true; }
+
+    $del = mysqli_prepare($conn, "DELETE FROM wishlists WHERE user_id = ?");
+    mysqli_stmt_bind_param($del, "i", $uid);
+    mysqli_stmt_execute($del);
+    mysqli_stmt_close($del);
+
+    $jumlah = 0;
+    $ins = mysqli_prepare($conn, "INSERT INTO wishlists (user_id, destination_id, hari_ke, urutan) VALUES (?, ?, ?, ?)");
+    foreach ($item as $it) {
+        $did = (int) ($it["d"] ?? 0);
+        if (!isset($ada[$did])) { continue; }
+        $hari = max(1, min(7, (int) ($it["h"] ?? 1)));
+        $urut = max(1, (int) ($it["u"] ?? 1));
+        mysqli_stmt_bind_param($ins, "iiii", $uid, $did, $hari, $urut);
+        mysqli_stmt_execute($ins);
+        $jumlah++;
+    }
+    mysqli_stmt_close($ins);
+
+    $del = mysqli_prepare($conn, "DELETE FROM rencana_hari WHERE user_id = ?");
+    mysqli_stmt_bind_param($del, "i", $uid);
+    mysqli_stmt_execute($del);
+    mysqli_stmt_close($del);
+
+    $ins = mysqli_prepare($conn, "INSERT INTO rencana_hari (user_id, hari_ke, jam_mulai) VALUES (?, ?, ?)");
+    foreach ((array) $jam as $j) {
+        $menit = jam_ke_menit($j["jam"] ?? "");
+        if ($menit === null) { continue; }
+        $hari = max(1, min(7, (int) ($j["h"] ?? 1)));
+        $teks = jam_input($menit) . ":00";
+        mysqli_stmt_bind_param($ins, "iis", $uid, $hari, $teks);
+        mysqli_stmt_execute($ins);
+    }
+    mysqli_stmt_close($ins);
+
+    $st = mysqli_prepare($conn, "INSERT INTO rencana_meta (user_id, tanggal_mulai) VALUES (?, ?)
+        ON DUPLICATE KEY UPDATE tanggal_mulai = VALUES(tanggal_mulai)");
+    mysqli_stmt_bind_param($st, "is", $uid, $tanggal);
+    mysqli_stmt_execute($st);
+    mysqli_stmt_close($st);
+
+    return $jumlah;
+}
+
 /* Kembalikan isi rencana dari riwayat terakhir (sekali pakai). */
 function pulihkan_snapshot_rencana($conn, $uid) {
     pastikan_rencana_hari($conn);
@@ -545,52 +578,12 @@ function pulihkan_snapshot_rencana($conn, $uid) {
     $isi = json_decode((string) $baris["isi"], true);
     if (!is_array($isi) || !isset($isi["item"])) { return array(false, "Riwayat rencana tidak valid."); }
 
-    /* Destinasi yang sudah dihapus admin tidak ikut dipulihkan. */
-    $ada = array();
-    $q = @mysqli_query($conn, "SELECT id FROM destinations");
-    while ($q && ($d = mysqli_fetch_assoc($q))) { $ada[(int) $d["id"]] = true; }
+    $tanggal = (string) ($isi["tanggal"] ?? "");
 
     mysqli_begin_transaction($conn);
     try {
-        $del = mysqli_prepare($conn, "DELETE FROM wishlists WHERE user_id = ?");
-        mysqli_stmt_bind_param($del, "i", $uid);
-        mysqli_stmt_execute($del);
-        mysqli_stmt_close($del);
-
-        $ins = mysqli_prepare($conn, "INSERT INTO wishlists (user_id, destination_id, hari_ke, urutan) VALUES (?, ?, ?, ?)");
-        foreach ($isi["item"] as $it) {
-            $did = (int) ($it["d"] ?? 0);
-            if (!isset($ada[$did])) { continue; }
-            $hari = max(1, min(7, (int) ($it["h"] ?? 1)));
-            $urut = max(1, (int) ($it["u"] ?? 1));
-            mysqli_stmt_bind_param($ins, "iiii", $uid, $did, $hari, $urut);
-            mysqli_stmt_execute($ins);
-        }
-        mysqli_stmt_close($ins);
-
-        $del = mysqli_prepare($conn, "DELETE FROM rencana_hari WHERE user_id = ?");
-        mysqli_stmt_bind_param($del, "i", $uid);
-        mysqli_stmt_execute($del);
-        mysqli_stmt_close($del);
-
-        $ins = mysqli_prepare($conn, "INSERT INTO rencana_hari (user_id, hari_ke, jam_mulai) VALUES (?, ?, ?)");
-        foreach ((array) ($isi["jam"] ?? array()) as $j) {
-            $jam = (string) ($j["jam"] ?? "08:00");
-            if (jam_ke_menit($jam) === null) { continue; }
-            $hari = max(1, min(7, (int) ($j["h"] ?? 1)));
-            $jam = jam_input(jam_ke_menit($jam)) . ":00";
-            mysqli_stmt_bind_param($ins, "iis", $uid, $hari, $jam);
-            mysqli_stmt_execute($ins);
-        }
-        mysqli_stmt_close($ins);
-
-        $tanggal = (string) ($isi["tanggal"] ?? "");
-        $tgl_db = tanggal_valid($tanggal, true) ? $tanggal : null;
-        $st = mysqli_prepare($conn, "INSERT INTO rencana_meta (user_id, tanggal_mulai) VALUES (?, ?)
-            ON DUPLICATE KEY UPDATE tanggal_mulai = VALUES(tanggal_mulai)");
-        mysqli_stmt_bind_param($st, "is", $uid, $tgl_db);
-        mysqli_stmt_execute($st);
-        mysqli_stmt_close($st);
+        ganti_isi_rencana($conn, $uid, $isi["item"], (array) ($isi["jam"] ?? array()),
+            tanggal_valid($tanggal, true) ? $tanggal : null);
 
         $hapus = mysqli_prepare($conn, "DELETE FROM rencana_snapshot WHERE id = ? AND user_id = ?");
         mysqli_stmt_bind_param($hapus, "ii", $baris["id"], $uid);

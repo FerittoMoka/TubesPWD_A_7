@@ -18,21 +18,9 @@ $token = trim((string) ($_GET["token"] ?? ""));
 $baris = ambil_baris_bagi($conn, $token);
 
 if ($baris === null) {
-    http_response_code(404);
     $judul = "Tautan tidak ditemukan";
-    require_once __DIR__ . "/includes/header.php";
-    ?>
-    <div class="wadah">
-        <div class="halaman-isi">
-            <div class="panel">
-                <h1>Tautan tidak ditemukan</h1>
-                <p>Tautan berbagi ini tidak valid, sudah dimatikan, atau sudah kedaluwarsa.</p>
-                <p><a class="tombol" href="<?php echo BASE_URL; ?>index.php">Ke Beranda</a></p>
-            </div>
-        </div>
-    </div>
-    <?php
-    require_once __DIR__ . "/includes/footer.php";
+    $pesan_tidak_ada = "Tautan berbagi ini tidak valid, sudah dimatikan, atau sudah kedaluwarsa.";
+    require __DIR__ . "/includes/bagi_tidak_ada.php";
     exit;
 }
 
@@ -45,9 +33,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["aksi"] ?? "") === "salin")
     }
     if (!verify_csrf_token($_POST["csrf_token"] ?? "")) {
         $pesan_salin = "Sesi sudah berakhir. Muat ulang halaman lalu coba lagi.";
-    } elseif (!bagi_sudah_terbuka($baris)) {
-        $pesan_salin = "Masukkan kode akses dulu sebelum menyalin rencana ini.";
-    } else {
+    } elseif (bagi_sudah_terbuka($baris)) {
         list($ok_salin, $info_salin) = salin_rencana_bagi($conn, $token, (int) $_SESSION["user_id"]);
         if ($ok_salin) {
             $_SESSION["rencana_pesan"] = array("sukses", "Rencana disalin ke akun Anda (" . (int) $info_salin
@@ -60,57 +46,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["aksi"] ?? "") === "salin")
 }
 
 /* ---------- Kode akses ---------- */
-$pesan_kode = "";
-if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["aksi"] ?? "") !== "salin" && bagi_terkunci($baris)) {
-    if (!verify_csrf_token($_POST["csrf_token"] ?? "")) {
-        $pesan_kode = "Sesi sudah berakhir. Muat ulang halaman lalu coba lagi.";
-    } elseif (bagi_terlalu_banyak_coba($token)) {
-        http_response_code(429);
-        $pesan_kode = "Terlalu banyak percobaan. Tunggu satu menit lalu coba lagi.";
-    } elseif (password_verify((string) ($_POST["kode"] ?? ""), (string) $baris["kode_hash"])) {
-        buka_bagi($baris);
-        reset_coba_kode($token);
-        header("Location: " . url_rencana_publik($token));
-        exit;
-    } else {
-        catat_coba_kode($token);
-        $pesan_kode = "Kode akses salah. Periksa lagi angka dari pemilik rencana.";
-    }
+list($pesan_kode, $kode_terbuka) = bagi_proses_kode($baris, $token);
+if ($kode_terbuka) {
+    header("Location: " . url_rencana_publik($token));
+    exit;
 }
 
 if (!bagi_sudah_terbuka($baris)) {
     $judul = "Rencana Dolan (dibagikan)";
     require_once __DIR__ . "/includes/header.php";
-    ?>
-    <div class="wadah">
-        <div class="halaman-isi">
-            <div class="bagi-kepala">
-                <p class="eyebrow">Rencana dibagikan</p>
-                <h1>Kode akses diperlukan</h1>
-                <p class="kecil">Pemilik rencana memasang kode akses untuk tautan ini.</p>
-            </div>
-            <div class="panel">
-                <?php if ($pesan_kode !== "") { ?><p class="error"><?php echo e($pesan_kode); ?></p><?php } ?>
-                <form method="post" action="<?php echo e(url_rencana_publik($token)); ?>" class="bagi-kode bagi-kode-lebar">
-                    <?php echo csrf_field(); ?>
-                    <label for="kode-akses">Kode akses</label>
-                    <input type="text" id="kode-akses" name="kode" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off" required="required" />
-                    <button type="submit" class="tombol">Buka rencana</button>
-                </form>
-                <p class="kecil">Minta kode 4&ndash;6 angka kepada pemilik rencana, lalu masukkan di sini. Halaman ini tidak bisa diubah dari sisi pengunjung.</p>
-            </div>
-        </div>
-    </div>
-    <?php
+    $kode_eyebrow = "Rencana dibagikan";
+    $kode_aksi = url_rencana_publik($token);
+    $kode_tombol = "Buka rencana";
+    $kode_keterangan = ", lalu masukkan di sini. Halaman ini tidak bisa diubah dari sisi pengunjung.";
+    $kode_tautan = "";
+    require __DIR__ . "/includes/bagi_kode.php";
     require_once __DIR__ . "/includes/footer.php";
     exit;
 }
 
-/* Kunjungan dihitung sekali per sesi supaya angka di panel pemilik tidak menggelembung. */
-if (empty($_SESSION["bagi_dihitung"][$token])) {
-    catat_akses_bagi($conn, $token);
-    $_SESSION["bagi_dihitung"][$token] = true;
-}
+catat_akses_bagi($conn, $token);
 
 $data = muat_rencana_pengguna($conn, (int) $baris["user_id"]);
 $tampil_biaya = (int) $baris["tanpa_biaya"] === 0;
@@ -123,7 +78,7 @@ if (count($data["hari"]) > 0) {
 $teks_wa .= ": " . url_rencana_publik($token);
 if (bagi_terkunci($baris)) { $teks_wa .= " (kode akses diminta saat dibuka)"; }
 $tautan_wa = "https://wa.me/?text=" . rawurlencode($teks_wa);
-$tautan_hari_ini = url_absolut("rencana_hari_ini.php") . "?token=" . rawurlencode((string) $token);
+$tautan_hari_ini = url_rencana_hari_ini($token);
 $boleh_salin = sudah_login() && (int) $_SESSION["user_id"] !== (int) $baris["user_id"];
 
 $judul = "Rencana Dolan (dibagikan)";
