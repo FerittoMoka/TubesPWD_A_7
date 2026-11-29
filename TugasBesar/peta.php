@@ -3,6 +3,7 @@ require_once __DIR__ . "/config/koneksi.php";
 require_once __DIR__ . "/includes/auth.php";
 require_once __DIR__ . "/includes/csrf.php";
 require_once __DIR__ . "/includes/jam_buka.php";
+require_once __DIR__ . "/includes/rencana_jadwal.php";
 
 $judul = "Peta Destinasi";
 $menu_aktif = "peta";
@@ -60,9 +61,10 @@ if (sudah_login()) {
     $uid = (int) $_SESSION["user_id"];
     $st_r = mysqli_prepare(
         $conn,
-        "SELECT d.id, d.nama, d.latitude, d.longitude, w.hari_ke
+        "SELECT d.id, d.nama, d.latitude, d.longitude, d.jam_buka, d.hari_tutup, w.hari_ke, c.nama AS kategori
          FROM wishlists w
          JOIN destinations d ON d.id = w.destination_id
+         JOIN categories c ON c.id = d.category_id
          WHERE w.user_id = ? AND d.latitude IS NOT NULL AND d.longitude IS NOT NULL
          ORDER BY w.hari_ke ASC, w.urutan ASC, w.id ASC"
     );
@@ -72,14 +74,43 @@ if (sudah_login()) {
         $res_r = mysqli_stmt_get_result($st_r);
         while ($rr = mysqli_fetch_assoc($res_r)) {
             $rute_user[] = array(
-                "id"   => (int) $rr["id"],
-                "nama" => $rr["nama"],
-                "hari" => (int) $rr["hari_ke"],
-                "lat"  => (float) $rr["latitude"],
-                "lng"  => (float) $rr["longitude"],
+                "id"      => (int) $rr["id"],
+                "nama"    => $rr["nama"],
+                "hari"    => (int) $rr["hari_ke"],
+                "lat"     => (float) $rr["latitude"],
+                "lng"     => (float) $rr["longitude"],
+                "kategori" => $rr["kategori"],
+                "jam_buka" => $rr["jam_buka"],
+                "hari_tutup" => $rr["hari_tutup"],
             );
         }
         mysqli_stmt_close($st_r);
+    }
+
+    /* Peringatan jam buka memakai jadwal yang sama dengan halaman Rencana.
+       Disusun dari $rute_user supaya urutan dan indeksnya persis sama dengan rute di peta. */
+    if (count($rute_user) > 0) {
+        pastikan_rencana_hari($conn);
+        $jam_mulai_hari = ambil_jam_mulai_hari($conn, $uid);
+        $tanggal_mulai = ambil_tanggal_mulai($conn, $uid);
+        $indeks_hari = array();
+        foreach ($rute_user as $i_r => $r_r) {
+            $indeks_hari[$r_r["hari"] > 0 ? $r_r["hari"] : 1][] = $i_r;
+        }
+        foreach ($indeks_hari as $h_r => $daftar_i) {
+            $item_hari = array();
+            foreach ($daftar_i as $i_r) {
+                $item_hari[] = $rute_user[$i_r] + array("latitude" => $rute_user[$i_r]["lat"], "longitude" => $rute_user[$i_r]["lng"]);
+            }
+            $mulai_r = jam_ke_menit($jam_mulai_hari[$h_r] ?? "08:00");
+            if ($mulai_r === null) { $mulai_r = 8 * 60; }
+            $jadwal_r = susun_jadwal_hari($item_hari, $mulai_r, $tanggal_mulai !== "" ? info_hari($tanggal_mulai, $h_r) : null);
+            foreach ($daftar_i as $pos_r => $i_r) {
+                $teks_r = array();
+                foreach ($jadwal_r["item"][$pos_r]["catatan"] as $c_r) { $teks_r[] = $c_r[1]; }
+                if (count($teks_r) > 0) { $rute_user[$i_r]["peringatan"] = $teks_r; }
+            }
+        }
     }
 
     $st_t = mysqli_prepare($conn, "SELECT destination_id FROM wishlists WHERE user_id = ?");
@@ -561,6 +592,14 @@ require_once __DIR__ . "/includes/header.php";
                 li.innerHTML += " &middot; &#177;" + formatAngka(info.km, 1) + " km &middot; " + info.menit + " mnt";
             }
             segmenRuteEl.appendChild(li);
+            g.item.forEach(function (it) {
+                (it.peringatan || []).forEach(function (teks) {
+                    var lp = document.createElement("li");
+                    lp.className = "peta-rute-peringatan";
+                    lp.textContent = "\u26a0 " + it.nama + ": " + teks;
+                    segmenRuteEl.appendChild(lp);
+                });
+            });
             if (hariRute > 0 && info) {
                 (legsHari[g.hari] || []).forEach(function (l) {
                     var ld = document.createElement("li");
