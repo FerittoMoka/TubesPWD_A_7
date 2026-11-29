@@ -81,9 +81,30 @@ $tautan_wa = "https://wa.me/?text=" . rawurlencode($teks_wa);
 $tautan_hari_ini = url_rencana_hari_ini($token);
 $boleh_salin = sudah_login() && (int) $_SESSION["user_id"] !== (int) $baris["user_id"];
 
+/* Titik untuk peta rute baca-saja: hanya item yang punya koordinat. */
+$peta_hari = array();
+$peta_titik = 0;
+foreach ($data["hari"] as $h_peta => $blok_peta) {
+    $item_peta = array();
+    foreach ($blok_peta["item"] as $r_peta) {
+        if ($r_peta["latitude"] === null || $r_peta["longitude"] === null) { continue; }
+        $item_peta[] = array(
+            "nama" => $r_peta["nama"],
+            "lat"  => (float) $r_peta["latitude"],
+            "lng"  => (float) $r_peta["longitude"],
+        );
+    }
+    if (count($item_peta) > 0) { $peta_hari[] = array("hari" => (int) $h_peta, "item" => $item_peta); }
+    $peta_titik += count($item_peta);
+}
+$tampil_peta = $peta_titik >= 2;
+
 $judul = "Rencana Dolan (dibagikan)";
 require_once __DIR__ . "/includes/header.php";
 ?>
+<?php if ($tampil_peta) { ?>
+<link rel="stylesheet" type="text/css" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<?php } ?>
 <div class="wadah">
     <div class="halaman-isi">
         <div class="bagi-kepala">
@@ -124,7 +145,17 @@ require_once __DIR__ . "/includes/header.php";
                 <p>Pemilik belum menambahkan destinasi ke rencana ini. Coba buka tautannya lagi nanti.</p>
                 <p><a class="tombol" href="<?php echo BASE_URL; ?>index.php">Jelajahi Destinasi</a></p>
             </div>
-        <?php } else { ?>
+                <?php } else { ?>
+
+            <?php if ($tampil_peta) { ?>
+                <div class="panel">
+                    <h3>Peta rute</h3>
+                    <div class="rencana-peta-legenda" id="peta-legenda"></div>
+                    <div class="rencana-peta" id="peta-rencana-publik"></div>
+                    <p class="kecil" id="peta-catatan" hidden="hidden"></p>
+                </div>
+            <?php } ?>
+
             <?php foreach ($data["hari"] as $h => $blok) {
                 $jad = $data["jadwal"][$h];
                 $bisa_ubah = false;
@@ -146,4 +177,15 @@ require_once __DIR__ . "/includes/header.php";
         <?php } ?>
     </div>
 </div>
+<?php if ($tampil_peta) { ?>
+<script type="text/javascript" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="text/javascript" src="<?php echo BASE_URL; ?>assets/js/rencana-rute.js"></script>
+<script type="text/javascript">
+//<![CDATA[
+if (window.gambarRutePublik) {
+    window.gambarRutePublik("peta-rencana-publik", "peta-legenda", "peta-catatan", <?php echo json_encode($peta_hari, JSON_UNESCAPED_UNICODE); ?>);
+}
+//]]>
+</script>
+<?php } ?>
 <?php require_once __DIR__ . "/includes/footer.php"; ?>
