@@ -386,12 +386,43 @@ require_once __DIR__ . "/includes/header.php";
     var statusRute = document.getElementById("status-rute-peta");
     var permintaanRute = 0;
     var kendaliRute = null;
-    var hariRute = 0;
+    var hariRute = bacaHariUrl();
     var grupHariCache = null;
     var geometriHari = {};
     var legsHari = {};
     var infoHari = {};
     var layerHari = {};
+
+    /* Hasil OSRM disimpan per urutan koordinat, jadi pindah hari tidak memanggil ulang. */
+    var KUNCI_CACHE_RUTE = "dolan:osrm:v1";
+    var cacheRute = {};
+    try { cacheRute = JSON.parse(sessionStorage.getItem(KUNCI_CACHE_RUTE) || "{}") || {}; } catch (e) {}
+
+    function jalurRute(g) {
+        return g.item.map(function (r) { return r.lng + "," + r.lat; }).join(";");
+    }
+
+    function simpanCacheRute(jalur, hasil) {
+        cacheRute[jalur] = hasil;
+        var kunci = Object.keys(cacheRute);
+        if (kunci.length > 24) { delete cacheRute[kunci[0]]; }
+        try { sessionStorage.setItem(KUNCI_CACHE_RUTE, JSON.stringify(cacheRute)); } catch (e) {}
+    }
+
+    /* Pilihan hari ikut di URL (?rute=1&hari=2) agar bisa dimuat ulang atau dibagikan. */
+    function bacaHariUrl() {
+        var cocok = /[?&]hari=(\d+)/.exec(window.location.search);
+        return cocok ? Number(cocok[1]) : 0;
+    }
+
+    function simpanHariUrl() {
+        try {
+            var alamat = new URL(window.location.href);
+            if (hariRute > 0) { alamat.searchParams.set("hari", hariRute); }
+            else { alamat.searchParams.delete("hari"); }
+            history.replaceState(null, "", alamat.pathname + alamat.search + alamat.hash);
+        } catch (e) {}
+    }
 
     function tampilStatusRute(teks) {
         if (statusRute) { statusRute.textContent = teks; }
@@ -469,13 +500,34 @@ require_once __DIR__ . "/includes/header.php";
         var b = document.createElement("button");
         b.type = "button";
         b.className = "chip" + (hari === hariRute ? " aktif" : "");
-        b.textContent = label;
+        b.setAttribute("data-hari", hari);
+        if (hari > 0) {
+            var titik = document.createElement("span");
+            titik.className = "peta-rute-titik";
+            titik.style.background = warnaHari(hari);
+            b.appendChild(titik);
+        }
+        b.appendChild(document.createTextNode(label));
+        var jarak = document.createElement("span");
+        jarak.className = "peta-rute-jarak";
+        b.appendChild(jarak);
         b.addEventListener("click", function () {
             if (hari === hariRute) { return; }
             hariRute = hari;
             renderRute();
         });
         return b;
+    }
+
+    /* Jarak baru diketahui setelah OSRM menjawab atau cache terbaca. */
+    function perbaruiChipJarak() {
+        if (!hariRuteEl) { return; }
+        Array.prototype.forEach.call(hariRuteEl.querySelectorAll("button[data-hari]"), function (b) {
+            var info = infoHari[Number(b.getAttribute("data-hari"))];
+            b.querySelector(".peta-rute-jarak").textContent = info
+                ? " \u00b7 \u00b1" + formatAngka(info.km, 1) + " km"
+                : "";
+        });
     }
 
     function perbaruiHari() {
@@ -615,6 +667,7 @@ require_once __DIR__ . "/includes/header.php";
 
         if (alatRute) { alatRute.hidden = false; }
         perbaruiHari();
+        simpanHariUrl();
         render(true);
 
         var grup = grupTampil();
@@ -640,6 +693,7 @@ require_once __DIR__ . "/includes/header.php";
             return;
         }
 
+        /* Hari yang sudah ada di cache digambar sinkron, jadi status ini langsung tertimpa. */
         tampilStatusRute("Memuat rute jalan...");
         var kendali = (typeof AbortController !== "undefined") ? new AbortController() : null;
         kendaliRute = kendali;
@@ -653,6 +707,7 @@ require_once __DIR__ . "/includes/header.php";
             if (selesai < perluRute) { return; }
             clearTimeout(batas);
             perbaruiSegmen();
+            perbaruiChipJarak();
             perbaruiTautan();
             if (gagal === 0) {
                 var km = 0;
@@ -672,9 +727,30 @@ require_once __DIR__ . "/includes/header.php";
             }
         }
 
+        /* Satu bentuk data untuk hasil cache maupun jawaban OSRM. */
+        function terapkanRute(g, hasil) {
+            gambarRuteJalan(hasil.garis, warnaHari(g.hari), g.hari);
+            geometriHari[g.hari] = hasil.garis;
+            infoHari[g.hari] = { km: hasil.km, menit: hasil.menit };
+            legsHari[g.hari] = hasil.legs.map(function (l, i) {
+                return {
+                    dari: g.item[i] ? g.item[i].nama : "",
+                    ke: g.item[i + 1] ? g.item[i + 1].nama : "",
+                    km: l.km,
+                    menit: l.menit
+                };
+            });
+        }
+
         grup.forEach(function (g) {
             if (g.item.length < 2) { return; }
-            var jalur = g.item.map(function (r) { return r.lng + "," + r.lat; }).join(";");
+            var jalur = jalurRute(g);
+            var tersimpan = cacheRute[jalur];
+            if (tersimpan && tersimpan.garis && tersimpan.legs) {
+                terapkanRute(g, tersimpan);
+                satuSelesai();
+                return;
+            }
             var url = "https://router.project-osrm.org/route/v1/driving/" + jalur + "?overview=full&geometries=geojson";
             fetch(url, opsi).then(function (r) {
                 if (!r.ok) { throw new Error("HTTP " + r.status); }
@@ -685,23 +761,16 @@ require_once __DIR__ . "/includes/header.php";
                     throw new Error("rute kosong");
                 }
                 var rute = j.routes[0];
-                var garis = rute.geometry.coordinates.map(function (c) { return [c[1], c[0]]; });
-                gambarRuteJalan(garis, warnaHari(g.hari), g.hari);
-                geometriHari[g.hari] = garis;
-                infoHari[g.hari] = {
+                var hasil = {
+                    garis: rute.geometry.coordinates.map(function (c) { return [c[1], c[0]]; }),
                     km: rute.distance / 1000,
-                    menit: Math.max(1, Math.round(rute.duration / 60))
+                    menit: Math.max(1, Math.round(rute.duration / 60)),
+                    legs: (rute.legs || []).map(function (l) {
+                        return { km: l.distance / 1000, menit: Math.max(1, Math.round(l.duration / 60)) };
+                    })
                 };
-                var legs = [];
-                (rute.legs || []).forEach(function (l, i) {
-                    legs.push({
-                        dari: g.item[i] ? g.item[i].nama : "",
-                        ke: g.item[i + 1] ? g.item[i + 1].nama : "",
-                        km: l.distance / 1000,
-                        menit: Math.max(1, Math.round(l.duration / 60))
-                    });
-                });
-                legsHari[g.hari] = legs;
+                simpanCacheRute(jalur, hasil);
+                terapkanRute(g, hasil);
                 satuSelesai();
             }).catch(function () {
                 if (nomor !== permintaanRute) { return; }
