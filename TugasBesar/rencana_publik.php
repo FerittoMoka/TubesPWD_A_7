@@ -179,6 +179,7 @@ require_once __DIR__ . "/includes/header.php";
 </div>
 <?php if ($tampil_peta) { ?>
 <script type="text/javascript" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="text/javascript" src="<?php echo BASE_URL; ?>assets/js/rute-bersama.js"></script>
 <script type="text/javascript" src="<?php echo BASE_URL; ?>assets/js/rencana-rute.js"></script>
 <script type="text/javascript">
 //<![CDATA[

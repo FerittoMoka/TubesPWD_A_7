@@ -183,6 +183,7 @@ require_once __DIR__ . "/includes/header.php";
 </div>
 
 <script type="text/javascript" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="text/javascript" src="<?php echo BASE_URL; ?>assets/js/rute-bersama.js"></script>
 <script type="text/javascript">
 //<![CDATA[
 (function () {
@@ -314,8 +315,7 @@ require_once __DIR__ . "/includes/header.php";
     var layerRute = L.layerGroup().addTo(peta);
 
     /* Pane sendiri di atas markerPane (600) agar garis rute tidak tertutup pin. */
-    peta.createPane("paneRute");
-    peta.getPane("paneRute").style.zIndex = 640;
+    DolanRute.siapkanPane(peta, "paneRute");
 
     function esc(s) {
         return String(s)
@@ -485,11 +485,8 @@ require_once __DIR__ . "/includes/header.php";
         return grup;
     }
 
-    var paletHari = ["#C5A15A", "#2F7F6F", "#7A4E9E", "#C46A2B", "#3D6EA8"];
-
     function warnaHari(hari) {
-        var urutan = grupRute().map(function (g) { return g.hari; }).indexOf(hari);
-        return paletHari[(urutan < 0 ? 0 : urutan) % paletHari.length];
+        return DolanRute.warna(grupRute().map(function (g) { return g.hari; }).indexOf(hari));
     }
 
     /* Satu layer per hari supaya hasil OSRM satu hari tidak menghapus hari lain. */
@@ -502,21 +499,11 @@ require_once __DIR__ . "/includes/header.php";
 
     /* Garis lurus selalu digambar lebih dulu sebagai cadangan bila layanan rute gagal. */
     function gambarRuteLurus(coords, warna, hari) {
-        L.polyline(coords, {
-            pane: "paneRute",
-            color: warna,
-            weight: 4,
-            dashArray: "8, 8",
-            opacity: 0.9
-        }).addTo(layerUntuk(hari));
+        DolanRute.gambarLurus(coords, warna, layerUntuk(hari), { pane: "paneRute" });
     }
 
     function gambarRuteJalan(garis, warna, hari) {
-        var lh = layerUntuk(hari);
-        lh.clearLayers();
-        /* Tepi gelap di bawah garis berwarna agar rute tidak menyatu dengan garis peta dan pin. */
-        L.polyline(garis, { pane: "paneRute", color: "#3F2D1B", weight: 7, opacity: 0.5 }).addTo(lh);
-        L.polyline(garis, { pane: "paneRute", color: warna, weight: 4, opacity: 0.95 }).addTo(lh);
+        DolanRute.gambarJalan(garis, warna, layerUntuk(hari), { pane: "paneRute" });
     }
 
     function hitungTitik(grup) {
@@ -736,7 +723,6 @@ require_once __DIR__ . "/includes/header.php";
         tampilStatusRute("Memuat rute jalan...");
         var kendali = (typeof AbortController !== "undefined") ? new AbortController() : null;
         kendaliRute = kendali;
-        var opsi = kendali ? { signal: kendali.signal } : {};
         var batas = setTimeout(function () { if (kendali) { kendali.abort(); } }, 8000);
         var selesai = 0;
         var gagal = 0;
@@ -790,24 +776,8 @@ require_once __DIR__ . "/includes/header.php";
                 satuSelesai();
                 return;
             }
-            var url = "https://router.project-osrm.org/route/v1/driving/" + jalur + "?overview=full&geometries=geojson";
-            fetch(url, opsi).then(function (r) {
-                if (!r.ok) { throw new Error("HTTP " + r.status); }
-                return r.json();
-            }).then(function (j) {
+            DolanRute.ambilRute(jalur, kendali ? kendali.signal : null).then(function (hasil) {
                 if (nomor !== permintaanRute) { return; }
-                if (!j || !j.routes || !j.routes.length || !j.routes[0].geometry) {
-                    throw new Error("rute kosong");
-                }
-                var rute = j.routes[0];
-                var hasil = {
-                    garis: rute.geometry.coordinates.map(function (c) { return [c[1], c[0]]; }),
-                    km: rute.distance / 1000,
-                    menit: Math.max(1, Math.round(rute.duration / 60)),
-                    legs: (rute.legs || []).map(function (l) {
-                        return { km: l.distance / 1000, menit: Math.max(1, Math.round(l.duration / 60)) };
-                    })
-                };
                 simpanCacheRute(jalur, hasil);
                 terapkanRute(g, hasil);
                 satuSelesai();
