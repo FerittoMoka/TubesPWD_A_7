@@ -1030,6 +1030,10 @@ body.tanpa-scroll { overflow: hidden; }
 
 /* ===== Mode perjalanan: satu hari rencana ===== */
 .hari-ini-hari { margin-bottom: 14px; }
+.hari-ini-peta-kepala { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.hari-ini-peta-kepala h2 { margin: 0; font-size: 17px; }
+.hari-ini-navigasi { display: block; width: 100%; text-align: center; margin-top: 10px; }
+.hari-ini-navigasi[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .hari-ini-atas { margin-bottom: 12px; }
 .hari-ini-bar { height: 8px; border-radius: 999px; background: var(--pasir); overflow: hidden; }
 .hari-ini-bar span { display: block; height: 100%; background: var(--emas); transition: width .3s ease; }

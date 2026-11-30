@@ -110,7 +110,23 @@ $label_tanggal = $jad["tanggal"] !== null
     ? label_hari_pekan($jad["pekan"]) . ", " . tanggal_ringkas($jad["tanggal"])
     : "Tanggal belum diisi";
 $judul_halaman = "Hari ke-" . $hari_pilih;
+
+/* Titik peta hari aktif: hanya destinasi yang punya koordinat, nomor tetap sesuai pos. */
+$titik_hari = array();
+foreach ($blok["item"] as $i_p => $r_p) {
+    if ($r_p["latitude"] === null || $r_p["longitude"] === null) { continue; }
+    $titik_hari[] = array(
+        "pos"  => $i_p + 1,
+        "nama" => $r_p["nama"],
+        "lat"  => (float) $r_p["latitude"],
+        "lng"  => (float) $r_p["longitude"],
+    );
+}
+$tampil_peta = count($titik_hari) > 0;
 ?>
+<?php if ($tampil_peta) { ?>
+<link rel="stylesheet" type="text/css" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<?php } ?>
 <div class="wadah">
     <div class="halaman-isi">
         <div class="bagi-kepala">
@@ -134,6 +150,19 @@ $judul_halaman = "Hari ke-" . $hari_pilih;
                 ?>
                     <a class="chip<?php echo $h_pil === $hari_pilih ? " aktif" : ""; ?>" href="<?php echo e(url_rencana_hari_ini($token, $h_pil)); ?>"<?php echo $h_pil === $hari_pilih ? ' aria-current="page"' : ""; ?>><?php echo e($label_pil); ?></a>
                 <?php } ?>
+            </div>
+        <?php } ?>
+
+        <?php if ($tampil_peta) { ?>
+            <div class="panel">
+                <div class="hari-ini-peta-kepala">
+                    <h2>Peta hari ini</h2>
+                    <button type="button" class="tombol tombol-garis btn-kecil-peta" id="hari-ini-lokasi">Posisi saya</button>
+                </div>
+                <div class="rencana-peta" id="peta-hari-ini"></div>
+                <p class="kecil" id="status-hari-ini-peta" aria-live="polite" hidden="hidden"></p>
+                <a class="tombol hari-ini-navigasi" id="hari-ini-navigasi" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Navigasi</a>
+                <p class="kecil">Angka di peta sama dengan nomor pos di daftar. Rute mengikuti jalan (OSRM/OpenStreetMap); tombol navigasi membuka Google Maps ke destinasi berikutnya.</p>
             </div>
         <?php } ?>
 
@@ -188,6 +217,18 @@ $judul_halaman = "Hari ke-" . $hari_pilih;
     </div>
 </div>
 
+<?php if ($tampil_peta) { ?>
+<script type="text/javascript" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="text/javascript" src="<?php echo BASE_URL; ?>assets/js/rute-bersama.js"></script>
+<script type="text/javascript" src="<?php echo BASE_URL; ?>assets/js/hari-ini-peta.js"></script>
+<script type="text/javascript">
+//<![CDATA[
+if (window.gambarHariIniPeta) {
+    window.gambarHariIniPeta("peta-hari-ini", <?php echo json_encode($titik_hari, JSON_UNESCAPED_UNICODE); ?>);
+}
+//]]>
+</script>
+<?php } ?>
 <script type="text/javascript">
 //<![CDATA[
 (function () {
@@ -232,6 +273,7 @@ $judul_halaman = "Hari ke-" . $hari_pilih;
             status.textContent = jumlah + " dari " + posEl.length + " destinasi sudah dikunjungi.";
         }
         if (bar) { bar.style.width = (posEl.length > 0 ? Math.round((jumlah / posEl.length) * 100) : 0) + "%"; }
+        if (window.perbaruiNavigasiHariIni) { window.perbaruiNavigasiHariIni(); }
     }
 
     Array.prototype.forEach.call(kotak, function (cb) {
