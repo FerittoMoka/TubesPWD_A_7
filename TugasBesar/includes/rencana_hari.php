@@ -43,6 +43,7 @@ $jumlah_item = count($blok["item"]);
                         <strong><?php echo e(menit_ke_jam($jad_i["tiba"])); ?></strong> tiba
                         &middot; selesai &plusmn; <?php echo e(menit_ke_jam($jad_i["pulang"])); ?>
                         <?php if ($jad_i["menit_jalan"] > 0) { ?>&middot; <?php echo e(number_format($jad_i["km"], 1, ",", ".")); ?> km (<?php echo (int) $jad_i["menit_jalan"]; ?> mnt)<?php if ($i === 0 && !empty($jad["asal"])) { ?> dari <?php echo e($jad["asal"]["nama"]); ?><?php } ?><?php } else { ?><?php if ($i === 0 && !empty($jad["asal"])) { ?>&middot; dari <?php echo e($jad["asal"]["nama"]); ?><?php } ?><?php } ?>
+                        <?php if (!empty($r["durasi_menit"])) { ?>&middot; rencana <?php echo (int) $r["durasi_menit"]; ?> mnt di lokasi<?php } ?>
                     </p>
                     <h3><a href="<?php echo BASE_URL; ?>destinasi/detail.php?id=<?php echo (int) $r["did"]; ?>"><?php echo ($i + 1) . ". " . e($r["nama"]); ?></a></h3>
                     <p class="baris-meta"><?php echo e($r["kategori"]); ?> &middot; <?php echo e($r["lokasi"]); ?><span class="cetak-saja"> &middot; Jam buka: <?php echo e($r["jam_buka"] ?: "belum tersedia"); ?></span></p>
@@ -55,7 +56,20 @@ $jumlah_item = count($blok["item"]);
                 <?php } ?>
 
                 <?php if ($bisa_ubah) { ?>
+                    <?php list($durasi_bawaan_min, $durasi_bawaan_maks) = durasi_kunjungan_menit($r["kategori"]); ?>
                     <div class="rencana-aksi tidak-dicetak">
+                        <form method="post" action="rencana.php" class="inline">
+                            <div class="inline">
+                                <?php echo rencana_hidden($csrf_token, $orang, $r["id"]); ?>
+                                <label class="kecil" for="durasi-<?php echo (int) $r["id"]; ?>"
+                                    title="Kosongkan untuk memakai bawaan kategori (<?php echo (int) $durasi_bawaan_min; ?>&ndash;<?php echo (int) $durasi_bawaan_maks; ?> menit)">Lama di lokasi</label>
+                                <input type="number" id="durasi-<?php echo (int) $r["id"]; ?>" name="durasi" min="0" max="720" step="15"
+                                    value="<?php echo !empty($r["durasi_menit"]) ? (int) $r["durasi_menit"] : ""; ?>"
+                                    placeholder="<?php echo (int) $durasi_bawaan_min; ?>" />
+                                <span class="kecil">mnt</span>
+                                <button type="submit" name="aksi" value="durasi" class="btn-kecil">Atur</button>
+                            </div>
+                        </form>
                         <form method="post" action="rencana.php" class="inline">
                             <div class="inline">
                                 <?php echo rencana_hidden($csrf_token, $orang, $r["id"]); ?>

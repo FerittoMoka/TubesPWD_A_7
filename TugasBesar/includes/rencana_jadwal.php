@@ -37,6 +37,9 @@ function pastikan_rencana_hari($conn) {
     @mysqli_query($conn, "ALTER TABLE rencana_meta ADD COLUMN IF NOT EXISTS asal_nama VARCHAR(100) NOT NULL DEFAULT ''");
     @mysqli_query($conn, "ALTER TABLE rencana_meta ADD COLUMN IF NOT EXISTS asal_kunci VARCHAR(40) NOT NULL DEFAULT ''");
 
+    /* Durasi kunjungan khusus per item (menit); NULL = ikut rentang kategori destinasi. */
+    @mysqli_query($conn, "ALTER TABLE wishlists ADD COLUMN IF NOT EXISTS durasi_menit SMALLINT UNSIGNED DEFAULT NULL");
+
     return $ok;
 }
 
@@ -352,6 +355,9 @@ function susun_jadwal_hari($items, $mulai, $hari = null, $conn = null, $asal = n
         $waktu += $menit_jalan;
 
         list($dmin, $dmax) = durasi_kunjungan_menit($it["kategori"] ?? "");
+        /* Isian pengguna menggantikan rentang kategori, termasuk untuk jam selesai. */
+        $durasi_khusus = isset($it["durasi_menit"]) ? (int) $it["durasi_menit"] : 0;
+        if ($durasi_khusus > 0) { $dmin = $durasi_khusus; $dmax = $durasi_khusus; }
         $tiba = $waktu;
         $pulang = $tiba + $dmax;
 
@@ -399,7 +405,7 @@ if (!function_exists("rencana_harga")) {
 /* Satu sumber data untuk halaman pemilik, tautan publik, dan ekspor .ics.
    Mengembalikan item per hari, subtotal per orang, jadwal jam, jarak, dan tanggal mulai. */
 function muat_rencana_pengguna($conn, $uid) {
-    $st = mysqli_prepare($conn, "SELECT w.id, w.hari_ke, d.id AS did, d.nama, d.lokasi, d.jam_buka, d.hari_tutup, d.harga_tiket, d.harga_maks, d.foto, d.latitude, d.longitude, c.nama AS kategori
+    $st = mysqli_prepare($conn, "SELECT w.id, w.hari_ke, w.durasi_menit, d.id AS did, d.nama, d.lokasi, d.jam_buka, d.hari_tutup, d.harga_tiket, d.harga_maks, d.foto, d.latitude, d.longitude, c.nama AS kategori
         FROM wishlists w
         JOIN destinations d ON d.id = w.destination_id
         JOIN categories c ON c.id = d.category_id
@@ -581,12 +587,13 @@ function simpan_snapshot_rencana($conn, $uid, $aksi) {
     pastikan_rencana_snapshot($conn);
     $isi = array("item" => array(), "jam" => array(), "tanggal" => "", "asal" => null);
 
-    $st = @mysqli_prepare($conn, "SELECT destination_id, hari_ke, urutan FROM wishlists WHERE user_id = ? ORDER BY hari_ke, urutan, id");
+    $st = @mysqli_prepare($conn, "SELECT destination_id, hari_ke, urutan, durasi_menit FROM wishlists WHERE user_id = ? ORDER BY hari_ke, urutan, id");
     if ($st) {
         mysqli_stmt_bind_param($st, "i", $uid);
         mysqli_stmt_execute($st);
         foreach (mysqli_fetch_all(mysqli_stmt_get_result($st), MYSQLI_ASSOC) as $b) {
-            $isi["item"][] = array("d" => (int) $b["destination_id"], "h" => (int) $b["hari_ke"], "u" => (int) $b["urutan"]);
+            $isi["item"][] = array("d" => (int) $b["destination_id"], "h" => (int) $b["hari_ke"],
+                "u" => (int) $b["urutan"], "m" => $b["durasi_menit"] !== null ? (int) $b["durasi_menit"] : 0);
         }
         mysqli_stmt_close($st);
     }
@@ -633,6 +640,7 @@ function label_aksi_snapshot($aksi) {
         "jam_hari"      => "ubah jam mulai hari",
         "tanggal_mulai" => "ubah tanggal mulai",
         "titik_awal"    => "ubah titik awal perjalanan",
+        "durasi"        => "ubah durasi kunjungan",
         "tambah_rencana" => "tambah destinasi ke rencana",
     );
     return $label[(string) $aksi] ?? "ubah rencana";
@@ -654,13 +662,16 @@ function ganti_isi_rencana($conn, $uid, $item, $jam, $tanggal, $asal = null) {
     mysqli_stmt_close($del);
 
     $jumlah = 0;
-    $ins = mysqli_prepare($conn, "INSERT INTO wishlists (user_id, destination_id, hari_ke, urutan) VALUES (?, ?, ?, ?)");
+    $ins = mysqli_prepare($conn, "INSERT INTO wishlists (user_id, destination_id, hari_ke, urutan, durasi_menit) VALUES (?, ?, ?, ?, ?)");
     foreach ($item as $it) {
         $did = (int) ($it["d"] ?? 0);
         if (!isset($ada[$did])) { continue; }
         $hari = max(1, min(7, (int) ($it["h"] ?? 1)));
         $urut = max(1, (int) ($it["u"] ?? 1));
-        mysqli_stmt_bind_param($ins, "iiii", $uid, $did, $hari, $urut);
+        /* 0/kosong = kembali ke rentang kategori; batas atas sama dengan form (12 jam). */
+        $durasi = max(0, min(720, (int) ($it["m"] ?? 0)));
+        $durasi = $durasi > 0 ? $durasi : null;
+        mysqli_stmt_bind_param($ins, "iiiis", $uid, $did, $hari, $urut, $durasi);
         mysqli_stmt_execute($ins);
         $jumlah++;
     }

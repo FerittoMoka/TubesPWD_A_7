@@ -248,6 +248,25 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             tandai_rencana_berubah($conn, $uid);
             $_SESSION["rencana_pesan"] = array("sukses", "Dipindahkan ke Hari ke-" . $hari . ".");
         }
+    } elseif ($aksi === "durasi") {
+        /* Lama kunjungan per item; 0/kosong = kembali ke rentang kategori. */
+        $menit_durasi = (int) ($_POST["durasi"] ?? 0);
+        if ($menit_durasi < 0) { $menit_durasi = 0; }
+        if ($menit_durasi > 720) {
+            $_SESSION["rencana_pesan"] = array("error", "Lama kunjungan maksimal 720 menit (12 jam).");
+        } else {
+            if ($menit_durasi > 0 && $menit_durasi < 15) { $menit_durasi = 15; }
+            simpan_snapshot_rencana($conn, $uid, "durasi");
+            $nilai_durasi = $menit_durasi > 0 ? $menit_durasi : null;
+            $st = mysqli_prepare($conn, "UPDATE wishlists SET durasi_menit = ? WHERE id = ? AND user_id = ?");
+            mysqli_stmt_bind_param($st, "iii", $nilai_durasi, $wid, $uid);
+            mysqli_stmt_execute($st);
+            mysqli_stmt_close($st);
+            tandai_rencana_berubah($conn, $uid);
+            $_SESSION["rencana_pesan"] = array("sukses", $menit_durasi > 0
+                ? "Lama kunjungan disimpan: " . $menit_durasi . " menit; jam tiba dan selesai dihitung ulang."
+                : "Lama kunjungan kembali mengikuti kategori destinasi.");
+        }
     } elseif ($aksi === "naik" || $aksi === "turun") {
         $hari = (int) $w["hari_ke"];
         $st = mysqli_prepare($conn, "SELECT w.id FROM wishlists w JOIN destinations d ON d.id = w.destination_id WHERE w.user_id = ? AND w.hari_ke = ? AND d.status = 'aktif' ORDER BY w.urutan, w.id");

@@ -63,7 +63,7 @@ if (sudah_login()) {
     $uid = (int) $_SESSION["user_id"];
     $st_r = mysqli_prepare(
         $conn,
-        "SELECT d.id, d.nama, d.latitude, d.longitude, d.jam_buka, d.hari_tutup, w.hari_ke, c.nama AS kategori
+        "SELECT d.id, d.nama, d.latitude, d.longitude, d.jam_buka, d.hari_tutup, w.hari_ke, w.durasi_menit, c.nama AS kategori
          FROM wishlists w
          JOIN destinations d ON d.id = w.destination_id
          JOIN categories c ON c.id = d.category_id
@@ -75,8 +75,11 @@ if (sudah_login()) {
         mysqli_stmt_execute($st_r);
         $res_r = mysqli_stmt_get_result($st_r);
         while ($rr = mysqli_fetch_assoc($res_r)) {
-            /* Durasi kunjungan per kategori dipakai panel segmen untuk menghitung jam tiba. */
+            /* Durasi kunjungan dipakai panel segmen untuk menghitung jam tiba; isian
+               pengguna (wishlists.durasi_menit) menggantikan rentang kategori. */
             list($durasi_min, $durasi_maks) = durasi_kunjungan_menit($rr["kategori"]);
+            $durasi_khusus = ($rr["durasi_menit"] !== null) ? (int) $rr["durasi_menit"] : 0;
+            if ($durasi_khusus > 0) { $durasi_min = $durasi_khusus; $durasi_maks = $durasi_khusus; }
             $rute_user[] = array(
                 "id"      => (int) $rr["id"],
                 "nama"    => $rr["nama"],

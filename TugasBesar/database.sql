@@ -146,7 +146,8 @@ INSERT INTO reviews (destination_id, user_id, rating, komentar) VALUES
 
 ALTER TABLE wishlists
   ADD COLUMN hari_ke TINYINT NOT NULL DEFAULT 1 AFTER destination_id,
-  ADD COLUMN urutan INT NOT NULL DEFAULT 0 AFTER hari_ke;
+  ADD COLUMN urutan INT NOT NULL DEFAULT 0 AFTER hari_ke,
+  ADD COLUMN durasi_menit SMALLINT UNSIGNED DEFAULT NULL AFTER urutan;
 
 ALTER TABLE destinations
   ADD COLUMN tag VARCHAR(100) DEFAULT NULL AFTER jam_buka;

@@ -282,7 +282,8 @@ function salin_rencana_bagi($conn, $token, $uid) {
         $urutan = 0;
         foreach ($blok["item"] as $it) {
             $urutan++;
-            $item[] = array("d" => (int) $it["did"], "h" => (int) $h, "u" => $urutan);
+            $item[] = array("d" => (int) $it["did"], "h" => (int) $h, "u" => $urutan,
+                "m" => (int) ($it["durasi_menit"] ?? 0));
         }
     }
     $jam = array();
