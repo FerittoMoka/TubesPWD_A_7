@@ -162,6 +162,15 @@ require_once __DIR__ . "/includes/header.php";
                     Tampilkan Rute Rencana Saya (<?php echo count($rute_user); ?>)
                 </button>
                 <div class="peta-rute-alat" id="rute-alat" hidden>
+                    <div class="peta-rute-asal">
+                        <label for="rute-asal">Mulai dari</label>
+                        <select id="rute-asal">
+                            <option value="">Tanpa titik awal</option>
+                            <option value="lokasi">Lokasi saya</option>
+                            <option value="tugu">Tugu Yogyakarta</option>
+                        </select>
+                    </div>
+                    <p class="kecil" id="status-rute-asal" aria-live="polite" hidden="hidden"></p>
                     <div class="peta-rute-hari" id="rute-hari" hidden></div>
                     <div class="peta-rute-aksi">
                         <a class="tombol tombol-garis btn-kecil-peta" id="rute-maps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Buka di Google Maps</a>
@@ -217,6 +226,8 @@ require_once __DIR__ . "/includes/header.php";
     var mapsRuteEl = document.getElementById("rute-maps");
     var gpxRuteEl = document.getElementById("rute-gpx");
     var semuaRuteEl = document.getElementById("rute-semua");
+    var selectAsal = document.getElementById("rute-asal");
+    var statusAsal = document.getElementById("status-rute-asal");
 
     /* Posisi pengguna: pin biru "Posisi Anda" lalu kamera peta terbang ke titik itu. */
     var btnLokasi = document.getElementById("btnLokasiPeta");
@@ -423,6 +434,10 @@ require_once __DIR__ . "/includes/header.php";
     var legsHari = {};
     var infoHari = {};
     var layerHari = {};
+    /* Titik awal opsional; null berarti rute mulai dari destinasi pertama seperti biasa. */
+    var asalRute = null;
+    var nilaiAsal = "";
+    var markerAsal = null;
 
     /* Hasil OSRM disimpan per urutan koordinat, jadi pindah hari tidak memanggil ulang. */
     var KUNCI_CACHE_RUTE = "dolan:osrm:v1";
@@ -430,7 +445,7 @@ require_once __DIR__ . "/includes/header.php";
     try { cacheRute = JSON.parse(sessionStorage.getItem(KUNCI_CACHE_RUTE) || "{}") || {}; } catch (e) {}
 
     function jalurRute(g) {
-        return g.item.map(function (r) { return r.lng + "," + r.lat; }).join(";");
+        return titikHari(g).map(function (r) { return r.lng + "," + r.lat; }).join(";");
     }
 
     function simpanCacheRute(jalur, hasil) {
@@ -497,11 +512,15 @@ require_once __DIR__ . "/includes/header.php";
         return layerHari[hari];
     }
 
+    /* Titik satu hari, diawali titik awal bila dipilih. */
+    function titikHari(g) {
+        if (!asalRute) { return g.item; }
+        return [{ nama: asalRute.nama, lat: asalRute.lat, lng: asalRute.lng }].concat(g.item);
+    }
+
     function hitungTitik(grup) {
         var titik = [];
-        grup.forEach(function (g) {
-            g.item.forEach(function (it) { titik.push(it); });
-        });
+        grup.forEach(function (g) { titik = titik.concat(titikHari(g)); });
         return titik;
     }
 
@@ -564,7 +583,8 @@ require_once __DIR__ . "/includes/header.php";
             var info = infoHari[g.hari];
             var li = document.createElement("li");
             li.innerHTML = "<strong>Hari " + g.hari + "</strong> &middot; " + g.item.length + " destinasi";
-            if (g.item.length < 2) {
+            if (asalRute) { li.innerHTML += " &middot; dari " + esc(asalRute.nama); }
+            if (titikHari(g).length < 2) {
                 li.innerHTML += " &middot; perlu minimal dua untuk rute";
             } else if (info) {
                 li.innerHTML += " &middot; &#177;" + formatAngka(info.km, 1) + " km &middot; " + info.menit + " mnt";
@@ -629,11 +649,14 @@ require_once __DIR__ . "/includes/header.php";
         var xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
             + '<gpx version="1.1" creator="Dolan Jogja" xmlns="http://www.topografix.com/GPX/1/1">\n'
             + "  <metadata><name>" + esc(judul) + "</name></metadata>\n";
+        if (asalRute) {
+            xml += '  <wpt lat="' + asalRute.lat + '" lon="' + asalRute.lng + '"><name>' + esc("Mulai: " + asalRute.nama) + "</name></wpt>\n";
+        }
         grup.forEach(function (g) {
             g.item.forEach(function (it) {
                 xml += '  <wpt lat="' + it.lat + '" lon="' + it.lng + '"><name>' + esc(it.nama) + "</name></wpt>\n";
             });
-            var garis = geometriHari[g.hari] || g.item.map(function (it) { return [it.lat, it.lng]; });
+            var garis = geometriHari[g.hari] || titikHari(g).map(function (it) { return [it.lat, it.lng]; });
             xml += "  <trk><name>" + esc("Hari " + g.hari) + "</name><trkseg>\n";
             garis.forEach(function (c) {
                 xml += '    <trkpt lat="' + c[0] + '" lon="' + c[1] + '"/>\n';
@@ -691,8 +714,9 @@ require_once __DIR__ . "/includes/header.php";
         var perluRute = 0;
         /* Garis lurus selalu digambar lebih dulu sebagai cadangan bila layanan rute gagal. */
         grup.forEach(function (g) {
-            if (g.item.length < 2) { return; }
-            penggambar.gambarLurus(g.item.map(function (it) { return [it.lat, it.lng]; }), warnaHari(g.hari), layerUntuk(g.hari));
+            var titik = titikHari(g);
+            if (titik.length < 2) { return; }
+            penggambar.gambarLurus(titik.map(function (it) { return [it.lat, it.lng]; }), warnaHari(g.hari), layerUntuk(g.hari));
             perluRute++;
         });
 
@@ -749,10 +773,11 @@ require_once __DIR__ . "/includes/header.php";
             penggambar.gambarJalan(hasil.garis, warnaHari(g.hari), layerUntuk(g.hari));
             geometriHari[g.hari] = hasil.garis;
             infoHari[g.hari] = { km: hasil.km, menit: hasil.menit };
+            var titik = titikHari(g);
             legsHari[g.hari] = hasil.legs.map(function (l, i) {
                 return {
-                    dari: g.item[i] ? g.item[i].nama : "",
-                    ke: g.item[i + 1] ? g.item[i + 1].nama : "",
+                    dari: titik[i] ? titik[i].nama : "",
+                    ke: titik[i + 1] ? titik[i + 1].nama : "",
                     km: l.km,
                     menit: l.menit
                 };
@@ -760,7 +785,7 @@ require_once __DIR__ . "/includes/header.php";
         }
 
         grup.forEach(function (g) {
-            if (g.item.length < 2) { return; }
+            if (titikHari(g).length < 2) { return; }
             var jalur = jalurRute(g);
             var tersimpan = cacheRute[jalur];
             if (tersimpan && tersimpan.garis && tersimpan.legs) {
@@ -807,6 +832,93 @@ require_once __DIR__ . "/includes/header.php";
             perbaruiTombolRute();
             renderRute();
         });
+    }
+
+    /* Titik awal opsional: lokasi saya, sebuah destinasi, atau Tugu Yogyakarta. */
+    function setStatusAsal(html, tipe) {
+        if (!statusAsal) { return; }
+        statusAsal.hidden = html === "";
+        statusAsal.className = "kecil" + (tipe ? " status-" + tipe : "");
+        statusAsal.innerHTML = html;
+    }
+
+    function perbaruiMarkerAsal() {
+        if (markerAsal) { peta.removeLayer(markerAsal); markerAsal = null; }
+        if (!asalRute) { return; }
+        var ikon = L.divIcon({
+            className: "peta-asal-wrap",
+            html: '<div class="peta-asal-pin">Mulai</div>',
+            iconSize: [52, 22],
+            iconAnchor: [26, 11]
+        });
+        markerAsal = L.marker([asalRute.lat, asalRute.lng], { icon: ikon, zIndexOffset: 900 }).addTo(peta);
+        markerAsal.bindPopup("<strong>Titik awal</strong><br />" + esc(asalRute.nama));
+    }
+
+    function pakaiAsal(asal, nilai) {
+        asalRute = asal;
+        nilaiAsal = nilai || "";
+        if (selectAsal) { selectAsal.value = nilaiAsal; }
+        perbaruiMarkerAsal();
+        setStatusAsal(asal ? "Titik awal: <strong>" + esc(asal.nama) + "</strong>." : "", asal ? "sukses" : "");
+        renderRute();
+    }
+
+    if (selectAsal) {
+        var grupDest = document.createElement("optgroup");
+        grupDest.label = "Destinasi";
+        data.forEach(function (d) {
+            var opsi = document.createElement("option");
+            opsi.value = "dest:" + d.id;
+            opsi.textContent = d.nama;
+            grupDest.appendChild(opsi);
+        });
+        if (grupDest.children.length > 0) { selectAsal.appendChild(grupDest); }
+
+        selectAsal.addEventListener("change", function () {
+            var nilai = selectAsal.value;
+            if (nilai === "") { pakaiAsal(null, ""); return; }
+            if (nilai === "tugu") {
+                var pusat = (window.DolanLokasi && window.DolanLokasi.pusat) || { nama: "Tugu Yogyakarta", lat: -7.782889, lng: 110.367083 };
+                pakaiAsal({ nama: pusat.nama, lat: pusat.lat, lng: pusat.lng }, "tugu");
+                return;
+            }
+            if (nilai === "lokasi") {
+                if (!window.DolanLokasi) {
+                    selectAsal.value = nilaiAsal;
+                    setStatusAsal("Modul lokasi belum siap. Muat ulang halaman lalu coba lagi.", "error");
+                    return;
+                }
+                setStatusAsal("Mendeteksi lokasi untuk titik awal...", "info");
+                window.DolanLokasi.cari({
+                    status: statusAsal,
+                    onSukses: function (lat, lng, sumber) {
+                        pakaiAsal({ nama: "Lokasi saya", lat: lat, lng: lng }, "lokasi");
+                        setStatusAsal("Titik awal: lokasi saya (" + esc(sumber) + ").", "sukses");
+                    },
+                    onGagal: function () { selectAsal.value = nilaiAsal; }
+                });
+                return;
+            }
+            for (var i = 0; i < data.length; i++) {
+                if ("dest:" + data[i].id === nilai) {
+                    pakaiAsal({ nama: data[i].nama, lat: data[i].lat, lng: data[i].lng }, nilai);
+                    return;
+                }
+            }
+        });
+
+        /* Tombol acuan dari modul lokasi juga dipakai sebagai titik awal. */
+        if (statusAsal) {
+            statusAsal.addEventListener("click", function (e) {
+                var btn = e.target.closest ? e.target.closest("button.btn-titik-acuan") : null;
+                if (!btn) { return; }
+                var lat = parseFloat(btn.getAttribute("data-lat"));
+                var lng = parseFloat(btn.getAttribute("data-lng"));
+                if (isNaN(lat) || isNaN(lng)) { return; }
+                pakaiAsal({ nama: btn.getAttribute("data-label") || "Titik acuan", lat: lat, lng: lng }, "tugu");
+            });
+        }
     }
 
     /* Sinkronkan penanda "+ Rencana" di popup setelah tombolnya diklik (main.js mengirim event). */
