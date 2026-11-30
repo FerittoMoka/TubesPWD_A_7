@@ -159,6 +159,58 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         exit;
     }
 
+    /* Titik awal perjalanan: satu pengaturan untuk semua hari, dipakai jadwal dan peta. */
+    if ($aksi === "asal") {
+        $kunci_asal = trim((string) ($_POST["asal"] ?? ""));
+        $pasangan_asal = null;
+        $dest_asal = null;
+        $valid_asal = true;
+
+        if (strpos($kunci_asal, "dest:") === 0) {
+            $id_asal = (int) substr($kunci_asal, 5);
+            $st = mysqli_prepare($conn, "SELECT nama, latitude, longitude FROM destinations WHERE id = ? AND status = 'aktif' LIMIT 1");
+            mysqli_stmt_bind_param($st, "i", $id_asal);
+            mysqli_stmt_execute($st);
+            $dest_asal = mysqli_fetch_assoc(mysqli_stmt_get_result($st));
+            mysqli_stmt_close($st);
+            if (!$dest_asal || $dest_asal["latitude"] === null || $dest_asal["longitude"] === null) {
+                $valid_asal = false;
+            }
+        } elseif ($kunci_asal !== "" && $kunci_asal !== "tugu") {
+            $pasangan_asal = koordinat_parse($_POST["asal_lat"] ?? "", $_POST["asal_lng"] ?? "");
+            if ($pasangan_asal === null) { $valid_asal = false; }
+        }
+
+        if (!$valid_asal) {
+            $_SESSION["rencana_pesan"] = array("error", $kunci_asal === "" || $kunci_asal === "tugu"
+                ? "Titik awal tidak bisa disimpan."
+                : "Koordinat titik awal belum ada atau tidak valid. Tekan \"Gunakan lokasi saya\" lalu simpan.");
+        } else {
+            simpan_snapshot_rencana($conn, $uid, "titik_awal");
+            if ($kunci_asal === "") {
+                $ok_asal = hapus_asal_rencana($conn, $uid);
+                $pesan_asal = "Titik awal dihapus; jadwal mulai dari destinasi pertama.";
+            } elseif ($kunci_asal === "tugu") {
+                $ok_asal = simpan_asal_rencana($conn, $uid, -7.782889, 110.367083, "Tugu Yogyakarta", "tugu");
+                $pesan_asal = "Titik awal disimpan: Tugu Yogyakarta.";
+            } elseif ($dest_asal !== null) {
+                $ok_asal = simpan_asal_rencana($conn, $uid, $dest_asal["latitude"], $dest_asal["longitude"],
+                    $dest_asal["nama"], "dest:" . (int) substr($kunci_asal, 5));
+                $pesan_asal = "Titik awal disimpan: " . $dest_asal["nama"] . ".";
+            } else {
+                $nama_asal = $kunci_asal === "lokasi" ? "Lokasi saya" : trim((string) ($_POST["asal_nama"] ?? ""));
+                $ok_asal = simpan_asal_rencana($conn, $uid, $pasangan_asal[0], $pasangan_asal[1],
+                    $nama_asal !== "" ? $nama_asal : "Titik awal", $kunci_asal === "lokasi" ? "lokasi" : "manual");
+                $pesan_asal = "Titik awal disimpan.";
+            }
+            $_SESSION["rencana_pesan"] = $ok_asal
+                ? array("sukses", $pesan_asal)
+                : array("error", "Titik awal gagal disimpan. Silakan coba lagi.");
+        }
+        header("Location: " . $kembali);
+        exit;
+    }
+
     $wid  = (int) ($_POST["id"] ?? 0);
 
     $st = mysqli_prepare($conn, "SELECT hari_ke FROM wishlists WHERE id = ? AND user_id = ? LIMIT 1");
@@ -240,6 +292,13 @@ $tautan_langganan = ($token_bagi !== "" && !bagi_terkunci($baris_bagi) && $tangg
 $tautan_wa_bagi = $tautan_bagi !== ""
     ? "https://wa.me/?text=" . rawurlencode("Rencana Dolan Jogja: " . $tautan_bagi) : "";
 
+/* Titik awal tersimpan dan pilihan destinasi sebagai titik awal. */
+$asal_rencana = $data_rencana["asal"];
+$kunci_asal_tersimpan = $asal_rencana ? (string) $asal_rencana["kunci"] : "";
+$pilihan_asal = array();
+$q_asal = mysqli_query($conn, "SELECT id, nama FROM destinations WHERE status = 'aktif' AND latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY nama ASC");
+while ($q_asal && ($d_pil = mysqli_fetch_assoc($q_asal))) { $pilihan_asal[(int) $d_pil["id"]] = $d_pil["nama"]; }
+
 /* Pilihan moda transportasi untuk perkiraan biaya per kilometer. */
 $moda_transport = array(
     "motor" => array("label" => "Motor pribadi", "tarif" => 1500),
@@ -265,7 +324,8 @@ foreach ($hari_list as $h => $blok) {
     $teks[] = "";
 }
 $teks[] = "Total estimasi tiket: " . rencana_harga($total_min * $orang, $total_maks * $orang);
-$teks[] = "Estimasi jarak rute: " . number_format($jarak_total, 1, ",", ".") . " km (belum termasuk perjalanan pulang)";
+$teks[] = "Estimasi jarak rute: " . number_format($jarak_total, 1, ",", ".") . " km (belum termasuk perjalanan pulang"
+    . ($asal_rencana ? ", termasuk perjalanan dari titik awal" : "") . ")";
 $ringkasan = implode("\n", $teks);
 
 $pesan = $_SESSION["rencana_pesan"] ?? null;
@@ -336,6 +396,36 @@ require_once __DIR__ . "/../includes/header.php";
                 </div>
             </form>
 
+            <form method="post" action="rencana.php" class="jadwal-hari titik-awal-rencana tidak-dicetak">
+                <div class="inline">
+                    <?php echo rencana_hidden($csrf_token, $orang, 0); ?>
+                    <input type="hidden" name="aksi" value="asal" />
+                    <label for="rencana-asal">Mulai dari</label>
+                    <select id="rencana-asal" name="asal">
+                        <option value=""<?php echo $kunci_asal_tersimpan === "" ? ' selected="selected"' : ""; ?>>Tanpa titik awal</option>
+                        <option value="lokasi"<?php echo $kunci_asal_tersimpan === "lokasi" ? ' selected="selected"' : ""; ?>>Lokasi saya</option>
+                        <option value="tugu"<?php echo $kunci_asal_tersimpan === "tugu" ? ' selected="selected"' : ""; ?>>Tugu Yogyakarta</option>
+                        <?php if (count($pilihan_asal) > 0) { ?>
+                            <optgroup label="Destinasi">
+                                <?php foreach ($pilihan_asal as $id_pil => $nama_pil) { ?>
+                                    <option value="dest:<?php echo (int) $id_pil; ?>"<?php echo $kunci_asal_tersimpan === "dest:" . $id_pil ? ' selected="selected"' : ""; ?>><?php echo e($nama_pil); ?></option>
+                                <?php } ?>
+                            </optgroup>
+                        <?php } ?>
+                        <?php if ($asal_rencana && $kunci_asal_tersimpan === "manual") { ?>
+                            <option value="manual" selected="selected">Titik peta: <?php echo e($asal_rencana["nama"]); ?></option>
+                        <?php } ?>
+                    </select>
+                    <input type="hidden" name="asal_lat" id="rencana-asal-lat" value="<?php echo $asal_rencana ? e(number_format($asal_rencana["lat"], 6, ".", "")) : ""; ?>" />
+                    <input type="hidden" name="asal_lng" id="rencana-asal-lng" value="<?php echo $asal_rencana ? e(number_format($asal_rencana["lng"], 6, ".", "")) : ""; ?>" />
+                    <input type="hidden" name="asal_nama" id="rencana-asal-nama" value="<?php echo $asal_rencana ? e($asal_rencana["nama"]) : ""; ?>" />
+                    <button type="submit" class="btn-kecil">Simpan titik awal</button>
+                    <button type="button" class="btn-kecil" id="rencana-asal-gps">Gunakan lokasi saya</button>
+                    <span class="kecil" id="status-rencana-asal"></span>
+                </div>
+                <p class="kecil">Jarak dan jam jadwal dihitung dari titik awal ini, juga di peta, tautan publik, dan kalender.</p>
+            </form>
+
             <div class="panel total-rencana">
                 <form method="get" action="rencana.php" class="form-isi form-orang tidak-dicetak">
                     <div>
@@ -372,7 +462,7 @@ require_once __DIR__ . "/../includes/header.php";
                     <span>Total keseluruhan: <strong id="total-gabungan"><?php echo e(rencana_harga($total_min * $orang, $total_maks * $orang)); ?></strong></span>
                     <span>Patungan per orang: <strong id="patungan-orang"><?php echo e(rencana_harga($total_min, $total_maks)); ?></strong></span>
                 </div>
-                <p class="kecil">Perkiraan dari data harga tiket; harga bisa berbeda saat hari libur. Belum termasuk transportasi dan makan. Jadwal memakai estimasi durasi kunjungan per kategori dan kecepatan rata-rata 30 km/jam.</p>
+                <p class="kecil">Perkiraan dari data harga tiket; harga bisa berbeda saat hari libur. Belum termasuk transportasi dan makan. Jadwal memakai estimasi durasi kunjungan per kategori dan waktu tempuh rute jalan (OSRM/OpenStreetMap).</p>
                 <div class="rencana-aksi tidak-dicetak">
                     <button type="button" class="tombol" onclick="cetakRencana();">Cetak</button>
                     <button type="button" class="tombol tombol-garis" onclick="salinRingkasan();">Salin ringkasan</button>
@@ -553,6 +643,34 @@ function salinRingkasan() {
     inTrans.addEventListener("input", update);
     inKons.addEventListener("input", update);
     update();
+})();
+
+/* Titik awal: isi koordinat dari GPS lalu simpan bersama formulir. */
+(function () {
+    var pilih = document.getElementById("rencana-asal");
+    var btn = document.getElementById("rencana-asal-gps");
+    var lat = document.getElementById("rencana-asal-lat");
+    var lng = document.getElementById("rencana-asal-lng");
+    var nama = document.getElementById("rencana-asal-nama");
+    var status = document.getElementById("status-rencana-asal");
+    if (!pilih || !btn || !lat || !lng || !status) { return; }
+    btn.addEventListener("click", function () {
+        if (!window.DolanLokasi) {
+            status.textContent = "Modul lokasi belum siap. Muat ulang halaman lalu coba lagi.";
+            return;
+        }
+        window.DolanLokasi.cari({
+            status: status,
+            tombol: btn,
+            onSukses: function (la, ln) {
+                lat.value = Number(la).toFixed(6);
+                lng.value = Number(ln).toFixed(6);
+                if (nama) { nama.value = "Lokasi saya"; }
+                pilih.value = "lokasi";
+                status.textContent = "Koordinat terisi. Tekan Simpan titik awal.";
+            }
+        });
+    });
 })();
 
 /* Kode QR lokal untuk header cetak: dibuat di browser, tanpa layanan pihak ketiga */

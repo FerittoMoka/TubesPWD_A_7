@@ -42,7 +42,7 @@ $jumlah_item = count($blok["item"]);
                     <p class="baris-jadwal">
                         <strong><?php echo e(menit_ke_jam($jad_i["tiba"])); ?></strong> tiba
                         &middot; selesai &plusmn; <?php echo e(menit_ke_jam($jad_i["pulang"])); ?>
-                        <?php if ($jad_i["menit_jalan"] > 0) { ?>&middot; <?php echo e(number_format($jad_i["km"], 1, ",", ".")); ?> km (<?php echo (int) $jad_i["menit_jalan"]; ?> mnt)<?php } ?>
+                        <?php if ($jad_i["menit_jalan"] > 0) { ?>&middot; <?php echo e(number_format($jad_i["km"], 1, ",", ".")); ?> km (<?php echo (int) $jad_i["menit_jalan"]; ?> mnt)<?php if ($i === 0 && !empty($jad["asal"])) { ?> dari <?php echo e($jad["asal"]["nama"]); ?><?php } ?><?php } else { ?><?php if ($i === 0 && !empty($jad["asal"])) { ?>&middot; dari <?php echo e($jad["asal"]["nama"]); ?><?php } ?><?php } ?>
                     </p>
                     <h3><a href="<?php echo BASE_URL; ?>destinasi/detail.php?id=<?php echo (int) $r["did"]; ?>"><?php echo ($i + 1) . ". " . e($r["nama"]); ?></a></h3>
                     <p class="baris-meta"><?php echo e($r["kategori"]); ?> &middot; <?php echo e($r["lokasi"]); ?><span class="cetak-saja"> &middot; Jam buka: <?php echo e($r["jam_buka"] ?: "belum tersedia"); ?></span></p>

@@ -20,7 +20,7 @@ if (!function_exists("dolan_minta_json")) {
         $ajax   = strcasecmp((string) ($_SERVER["HTTP_X_REQUESTED_WITH"] ?? ""), "XMLHttpRequest") === 0;
         return stripos($terima, "application/json") !== false
             || $ajax
-            || preg_match("~/(toggle_[a-z_]+|get|me|cek_ketersediaan|rute)\.php$~i", $skrip) === 1;
+            || preg_match("~/(toggle_[a-z_]+|get|me|cek_ketersediaan|simpan_asal|rute)\.php$~i", $skrip) === 1;
     }
 }
 

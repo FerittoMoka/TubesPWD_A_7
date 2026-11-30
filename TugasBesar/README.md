@@ -107,15 +107,16 @@ TugasBesar/
 
 ### Jadwal jam & validasi jam buka (Rencana Dolan)
 - Setiap hari punya jam mulai sendiri (disimpan di tabel `rencana_hari`, dibuat otomatis oleh `includes/rencana_jadwal.php`).
-- Dari jam mulai itu, halaman menghitung perkiraan **waktu tiba dan selesai** tiap destinasi memakai estimasi durasi per kategori dan kecepatan rata-rata 30 km/jam, termasuk jarak tempuh antartitik.
+- Dari jam mulai itu, halaman menghitung perkiraan **waktu tiba dan selesai** tiap destinasi memakai estimasi durasi per kategori dan waktu tempuh rute jalan dari cache OSRM (Haversine 30 km/jam hanya cadangan bila layanan rute tidak tersedia), termasuk jarak tempuh antartitik.
 - Jadwal dibandingkan dengan teks `jam_buka`: muncul peringatan bila tiba sebelum destinasi buka, tiba setelah tutup, atau perkiraan selesai melewati jam tutup. Destinasi tanpa data jam buka ditandai sekali per hari, bukan berulang di setiap baris.
 - Seluruh destinasi kini punya teks `jam_buka`. Data batch kedua diisi lewat blok `UPDATE` di akhir `database.sql` yang hanya menyentuh kolom kosong; nilainya perkiraan dari informasi publik (November 2026) dan sebaiknya dicek ulang sebelum dipakai sungguhan.
 - **Hari tutup** disimpan di kolom `destinations.hari_tutup` (SET hari, mis. `senin`; kosong = buka setiap hari) dan bisa diatur lewat centang di `admin/destinasi.php`. Halaman detail menampilkan "Tutup setiap …", sedangkan Rencana Dolan memberi peringatan bila hari kunjungan jatuh di hari tutup — bukan hanya membandingkan jam.
 - **Tanggal mulai** (`rencana_meta.tanggal_mulai`, satu nilai per pengguna) adalah satu-satunya sumber hari: hari ke-N = tanggal mulai + (N−1), sehingga peringatan hari tutup muncul otomatis tanpa memilih hari tiap hari. Tanggal ikut tampil di judul hari, teks salin, dan header cetak. Tanggal tidak valid atau sudah lewat ditolak saat disimpan, dan tombol **Kosongkan** menghapusnya.
+- **Titik awal perjalanan** (`rencana_meta.asal_lat/asal_lng/asal_nama/asal_kunci`, satu nilai per pengguna) bersifat opsional: tanpa titik awal, Tugu Yogyakarta, salah satu destinasi, atau koordinat lokasi. Bila diisi, perjalanan menuju destinasi pertama ikut dihitung di jarak, jam tiba, tautan publik, Mode Perjalanan, dan ekspor `.ics`. Pilihan di halaman Peta ikut tersimpan lewat `user/simpan_asal.php` (CSRF + koordinat destinasi dicari ulang di server).
 - Jam mulai ikut tercetak di itinerary dan di teks tombol **Salin ringkasan**.
 
 ### Estimasi jarak & biaya transport (Rencana Dolan)
-- Jarak rute dihitung dari koordinat destinasi yang berurutan tiap hari (rumus Haversine), lalu dikalikan tarif moda: Motor Rp 1.500/km, Mobil Rp 2.500/km, Sewa mobil + driver Rp 6.000/km.
+- Jarak rute diambil dari cache OSRM untuk urutan koordinat tiap hari (Haversine hanya cadangan), lalu dikalikan tarif moda: Motor Rp 1.500/km, Mobil Rp 2.500/km, Sewa mobil + driver Rp 6.000/km.
 
 ### Bagikan rencana & ekspor kalender (Rencana Dolan)
 - Tombol **Buat tautan berbagi** membuat token acak 32 karakter di tabel `rencana_bagi` (dibuat otomatis oleh `includes/rencana_bagi.php`). Tautan `rencana_publik.php?token=...` bisa dibuka tanpa akun dan hanya menampilkan rencana; tidak ada form atau tombol ubah di halaman itu.

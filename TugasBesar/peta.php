@@ -57,6 +57,8 @@ $rute_awal = (isset($_GET["rute"]) && $_GET["rute"] !== "0");
 // Ambil urutan rute rencana user jika sedang login
 $rute_user = array();
 $id_tersimpan = array();
+$asal_tersimpan = null;
+$jam_mulai_peta = array();
 if (sudah_login()) {
     $uid = (int) $_SESSION["user_id"];
     $st_r = mysqli_prepare(
@@ -73,6 +75,8 @@ if (sudah_login()) {
         mysqli_stmt_execute($st_r);
         $res_r = mysqli_stmt_get_result($st_r);
         while ($rr = mysqli_fetch_assoc($res_r)) {
+            /* Durasi kunjungan per kategori dipakai panel segmen untuk menghitung jam tiba. */
+            list($durasi_min, $durasi_maks) = durasi_kunjungan_menit($rr["kategori"]);
             $rute_user[] = array(
                 "id"      => (int) $rr["id"],
                 "nama"    => $rr["nama"],
@@ -82,6 +86,8 @@ if (sudah_login()) {
                 "kategori" => $rr["kategori"],
                 "jam_buka" => $rr["jam_buka"],
                 "hari_tutup" => $rr["hari_tutup"],
+                "durasi_min" => (int) $durasi_min,
+                "durasi_maks" => (int) $durasi_maks,
             );
         }
         mysqli_stmt_close($st_r);
@@ -93,6 +99,8 @@ if (sudah_login()) {
         pastikan_rencana_hari($conn);
         $jam_mulai_hari = ambil_jam_mulai_hari($conn, $uid);
         $tanggal_mulai = ambil_tanggal_mulai($conn, $uid);
+        /* Titik awal tersimpan dipakai peringatan dan panel segmen, sama dengan halaman Rencana. */
+        $asal_tersimpan = ambil_asal_rencana($conn, $uid);
         $indeks_hari = array();
         foreach ($rute_user as $i_r => $r_r) {
             $indeks_hari[$r_r["hari"] > 0 ? $r_r["hari"] : 1][] = $i_r;
@@ -104,7 +112,8 @@ if (sudah_login()) {
             }
             $mulai_r = jam_ke_menit($jam_mulai_hari[$h_r] ?? "08:00");
             if ($mulai_r === null) { $mulai_r = 8 * 60; }
-            $jadwal_r = susun_jadwal_hari($item_hari, $mulai_r, $tanggal_mulai !== "" ? info_hari($tanggal_mulai, $h_r) : null, $conn);
+            $jam_mulai_peta[$h_r] = $mulai_r;
+            $jadwal_r = susun_jadwal_hari($item_hari, $mulai_r, $tanggal_mulai !== "" ? info_hari($tanggal_mulai, $h_r) : null, $conn, $asal_tersimpan);
             foreach ($daftar_i as $pos_r => $i_r) {
                 $teks_r = array();
                 foreach ($jadwal_r["item"][$pos_r]["catatan"] as $c_r) { $teks_r[] = $c_r[1]; }
@@ -204,6 +213,9 @@ require_once __DIR__ . "/includes/header.php";
     var endpointRencana = <?php echo json_encode(BASE_URL . "user/toggle_rencana.php", JSON_UNESCAPED_UNICODE); ?>;
     var fokusId = <?php echo (int) $fokus; ?>;
     var ruteAktif = <?php echo ($rute_awal && count($rute_user) > 0) ? "true" : "false"; ?>;
+    var asalAwal = <?php echo json_encode($asal_tersimpan, JSON_UNESCAPED_UNICODE); ?>;
+    var jamMulaiHari = <?php echo json_encode((object) $jam_mulai_peta, JSON_UNESCAPED_UNICODE); ?>;
+    var endpointAsal = <?php echo json_encode(BASE_URL . "user/simpan_asal.php", JSON_UNESCAPED_UNICODE); ?>;
 
     var petaEl = document.getElementById("peta-jogja");
     if (!petaEl || typeof L === "undefined") { return; }
@@ -479,6 +491,36 @@ require_once __DIR__ . "/includes/header.php";
         return Number(angka).toFixed(digit).replace(".", ",");
     }
 
+    /* Jam gaya data destinasi, mis. "08.17"; lewat tengah malam diberi "(besok)". */
+    function jamDariMenit(menit) {
+        var lebih = Math.floor(menit / 1440);
+        var sisa = ((menit % 1440) + 1440) % 1440;
+        var jam = Math.floor(sisa / 60);
+        var mnt = sisa % 60;
+        var teks = (jam < 10 ? "0" : "") + jam + "." + (mnt < 10 ? "0" : "") + mnt;
+        return lebih > 0 ? teks + " (besok)" : teks;
+    }
+
+    /* Jam tiba tiap pos dari jam mulai + leg yang sudah tergambar, jadi ikut berubah
+       saat titik awal diganti. Aturannya sama dengan susun_jadwal_hari() di server. */
+    function waktuHari(g) {
+        var waktu = jamMulaiHari[g.hari] || 480;
+        var legs = legsHari[g.hari] || [];
+        var geser = asalRute ? 0 : -1;
+        var tiba = [];
+        g.item.forEach(function (it, i) {
+            var leg = legs[i + geser];
+            waktu += leg ? leg.menit : 0;
+            tiba.push(waktu);
+            waktu += it.durasi_min || 0;
+        });
+        var akhir = waktu;
+        if (tiba.length > 0) {
+            akhir = tiba[tiba.length - 1] + (g.item[g.item.length - 1].durasi_maks || 0);
+        }
+        return { tiba: tiba, selesai: akhir };
+    }
+
     /* Rencana dikelompokkan per hari; item tanpa hari dianggap hari 1. */
     function grupRute() {
         if (grupHariCache) { return grupHariCache; }
@@ -582,6 +624,7 @@ require_once __DIR__ . "/includes/header.php";
         segmenRuteEl.innerHTML = "";
         grupTampil().forEach(function (g) {
             var info = infoHari[g.hari];
+            var waktu = waktuHari(g);
             var li = document.createElement("li");
             li.innerHTML = "<strong>Hari " + g.hari + "</strong> &middot; " + g.item.length + " destinasi";
             if (asalRute) { li.innerHTML += " &middot; dari " + esc(asalRute.nama); }
@@ -589,6 +632,9 @@ require_once __DIR__ . "/includes/header.php";
                 li.innerHTML += " &middot; perlu minimal dua untuk rute";
             } else if (info) {
                 li.innerHTML += " &middot; &#177;" + formatAngka(info.km, 1) + " km &middot; " + info.menit + " mnt";
+            }
+            if (g.item.length > 0 && (info || titikHari(g).length < 2)) {
+                li.innerHTML += " &middot; selesai &plusmn; " + jamDariMenit(waktu.selesai);
             }
             segmenRuteEl.appendChild(li);
             g.item.forEach(function (it) {
@@ -600,10 +646,13 @@ require_once __DIR__ . "/includes/header.php";
                 });
             });
             if (hariRute > 0 && info) {
-                (legsHari[g.hari] || []).forEach(function (l) {
+                (legsHari[g.hari] || []).forEach(function (l, idx) {
+                    /* Leg ke-idx berakhir di pos ini: dengan titik awal, leg[0] menuju pos 1. */
+                    var posItem = asalRute ? idx : idx + 1;
                     var ld = document.createElement("li");
                     ld.className = "peta-rute-leg";
-                    ld.textContent = l.dari + " \u2192 " + l.ke + " \u00b7 " + formatAngka(l.km, 1) + " km \u00b7 " + l.menit + " mnt";
+                    ld.textContent = (waktu.tiba[posItem] !== undefined ? jamDariMenit(waktu.tiba[posItem]) + " tiba \u00b7 " : "")
+                        + l.dari + " \u2192 " + l.ke + " \u00b7 " + formatAngka(l.km, 1) + " km \u00b7 " + l.menit + " mnt";
                     segmenRuteEl.appendChild(ld);
                 });
             }
@@ -831,6 +880,7 @@ require_once __DIR__ . "/includes/header.php";
         btnRute.addEventListener("click", function () {
             ruteAktif = !ruteAktif;
             perbaruiTombolRute();
+            if (ruteAktif) { pakaiAsalTersimpan(); }
             renderRute();
         });
     }
@@ -856,13 +906,37 @@ require_once __DIR__ . "/includes/header.php";
         markerAsal.bindPopup("<strong>Titik awal</strong><br />" + esc(asalRute.nama));
     }
 
-    function pakaiAsal(asal, nilai) {
+    function pakaiAsal(asal, nilai, simpan) {
         asalRute = asal;
         nilaiAsal = nilai || "";
         if (selectAsal) { selectAsal.value = nilaiAsal; }
         perbaruiMarkerAsal();
         setStatusAsal(asal ? "Titik awal: <strong>" + esc(asal.nama) + "</strong>." : "", asal ? "sukses" : "");
+        if (simpan) { simpanAsalKeRencana(nilaiAsal, asal); }
         renderRute();
+    }
+
+    /* Simpan titik awal ke rencana agar halaman Rencana memakai jarak dan jam yang sama. */
+    function simpanAsalKeRencana(nilai, asal) {
+        if (!login || !endpointAsal) { return; }
+        var isi = new FormData();
+        isi.append("csrf_token", csrfToken);
+        isi.append("asal", nilai);
+        if (nilai === "lokasi" || nilai === "manual") {
+            isi.append("asal_lat", asal ? asal.lat : "");
+            isi.append("asal_lng", asal ? asal.lng : "");
+            isi.append("asal_nama", asal ? asal.nama : "");
+        }
+        var teksAsal = asal ? "Titik awal: <strong>" + esc(asal.nama) + "</strong>." : "Titik awal dihapus.";
+        fetch(endpointAsal, { method: "POST", body: isi, credentials: "same-origin" })
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+                if (!j || !j.ok) { throw new Error("gagal"); }
+                setStatusAsal(teksAsal + " Tersimpan di rencana.", asal ? "sukses" : "info");
+            })
+            .catch(function () {
+                setStatusAsal(teksAsal + " Hanya untuk sesi ini; gagal menyimpan ke rencana.", "error");
+            });
     }
 
     /* Titik awal yang berasal dari "Lokasi saya" ikut pindah saat posisi diperbarui,
@@ -887,10 +961,10 @@ require_once __DIR__ . "/includes/header.php";
 
         selectAsal.addEventListener("change", function () {
             var nilai = selectAsal.value;
-            if (nilai === "") { pakaiAsal(null, ""); return; }
+            if (nilai === "") { pakaiAsal(null, "", true); return; }
             if (nilai === "tugu") {
                 var pusat = (window.DolanLokasi && window.DolanLokasi.pusat) || { nama: "Tugu Yogyakarta", lat: -7.782889, lng: 110.367083 };
-                pakaiAsal({ nama: pusat.nama, lat: pusat.lat, lng: pusat.lng }, "tugu");
+                pakaiAsal({ nama: pusat.nama, lat: pusat.lat, lng: pusat.lng }, "tugu", true);
                 return;
             }
             if (nilai === "lokasi") {
@@ -904,7 +978,7 @@ require_once __DIR__ . "/includes/header.php";
                     status: statusAsal,
                     onSukses: function (lat, lng, sumber) {
                         /* Titik awal dulu, lalu pin posisi dan isian koordinat diisi lewat tampilPosisi(). */
-                        pakaiAsal({ nama: "Lokasi saya", lat: lat, lng: lng }, "lokasi");
+                        pakaiAsal({ nama: "Lokasi saya", lat: lat, lng: lng }, "lokasi", true);
                         tampilPosisi(lat, lng, sumber, false);
                         setStatusAsal("Titik awal: lokasi saya (" + esc(sumber) + ").", "sukses");
                     },
@@ -914,7 +988,7 @@ require_once __DIR__ . "/includes/header.php";
             }
             for (var i = 0; i < data.length; i++) {
                 if ("dest:" + data[i].id === nilai) {
-                    pakaiAsal({ nama: data[i].nama, lat: data[i].lat, lng: data[i].lng }, nilai);
+                    pakaiAsal({ nama: data[i].nama, lat: data[i].lat, lng: data[i].lng }, nilai, true);
                     return;
                 }
             }
@@ -928,9 +1002,27 @@ require_once __DIR__ . "/includes/header.php";
                 var lat = parseFloat(btn.getAttribute("data-lat"));
                 var lng = parseFloat(btn.getAttribute("data-lng"));
                 if (isNaN(lat) || isNaN(lng)) { return; }
-                pakaiAsal({ nama: btn.getAttribute("data-label") || "Titik acuan", lat: lat, lng: lng }, "tugu");
+                pakaiAsal({ nama: btn.getAttribute("data-label") || "Titik acuan", lat: lat, lng: lng }, "manual", true);
             });
         }
+    }
+
+    /* Titik awal tersimpan dari halaman Rencana dipakai sebagai awal rute di peta.
+       Pilihan "manual" (klik peta/titik acuan) tidak ada di daftar, jadi opsinya ditambah. */
+    function pakaiAsalTersimpan() {
+        if (!selectAsal || !asalAwal || nilaiAsal) { return; }
+        var kunciAwal = asalAwal.kunci || "manual";
+        if (kunciAwal === "manual") {
+            var opsiManual = document.createElement("option");
+            opsiManual.value = "manual";
+            opsiManual.textContent = "Titik peta: " + asalAwal.nama;
+            selectAsal.appendChild(opsiManual);
+        }
+        asalRute = asalAwal;
+        nilaiAsal = kunciAwal;
+        selectAsal.value = kunciAwal;
+        perbaruiMarkerAsal();
+        setStatusAsal("Titik awal: <strong>" + esc(asalAwal.nama) + "</strong> (dari rencana).", "sukses");
     }
 
     /* Sinkronkan penanda "+ Rencana" di popup setelah tombolnya diklik (main.js mengirim event). */
@@ -944,6 +1036,7 @@ require_once __DIR__ . "/includes/header.php";
 
     if (ruteAktif) {
         perbaruiTombolRute();
+        pakaiAsalTersimpan();
         renderRute();
     } else {
         render();

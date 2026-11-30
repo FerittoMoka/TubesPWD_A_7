@@ -111,8 +111,17 @@ $label_tanggal = $jad["tanggal"] !== null
     : "Tanggal belum diisi";
 $judul_halaman = "Hari ke-" . $hari_pilih;
 
-/* Titik peta hari aktif: hanya destinasi yang punya koordinat, nomor tetap sesuai pos. */
+/* Titik peta hari aktif: titik awal (bila ada) lalu destinasi yang punya koordinat.
+   Nomor pin destinasi tetap sesuai pos di daftar; titik awal memakai pin "M". */
 $titik_hari = array();
+if (!empty($data["asal"])) {
+    $titik_hari[] = array(
+        "pos"  => "M",
+        "nama" => "Titik awal: " . $data["asal"]["nama"],
+        "lat"  => (float) $data["asal"]["lat"],
+        "lng"  => (float) $data["asal"]["lng"],
+    );
+}
 foreach ($blok["item"] as $i_p => $r_p) {
     if ($r_p["latitude"] === null || $r_p["longitude"] === null) { continue; }
     $titik_hari[] = array(
@@ -135,7 +144,8 @@ $tampil_peta = count($titik_hari) > 0;
             <p class="kecil">
                 <?php echo e($label_tanggal); ?> &middot;
                 <?php echo e(menit_ke_jam($jad["mulai"])); ?>&ndash;<?php echo e(menit_ke_jam($jad["selesai"])); ?> &middot;
-                &plusmn; <?php echo e(number_format($jad["km"], 1, ",", ".")); ?> km &middot;
+                &plusmn; <?php echo e(number_format($jad["km"], 1, ",", ".")); ?> km
+                <?php if (!empty($jad["asal"])) { ?>&middot; dari <?php echo e($jad["asal"]["nama"]); ?><?php } ?> &middot;
                 <?php echo $jumlah_pos; ?> destinasi
             </p>
             <?php if ($catatan_tanggal !== "") { ?><p class="kecil jadwal-catatan peringatan"><?php echo e($catatan_tanggal); ?></p><?php } ?>
@@ -188,7 +198,7 @@ $tampil_peta = count($titik_hari) > 0;
                     </div>
                     <div class="hari-ini-isi">
                         <h3><span class="hari-ini-nomor"><?php echo $i + 1; ?></span> <?php echo e($r["nama"]); ?></h3>
-                        <p class="kecil"><?php echo e($r["lokasi"]); ?> &middot; <?php echo e(menit_ke_jam($jp["tiba"])); ?>&ndash;<?php echo e(menit_ke_jam($jp["pulang"])); ?><?php if ($jp["km"] > 0) { ?> &middot; <?php echo e(number_format($jp["km"], 1, ",", ".")); ?> km dari pos sebelumnya<?php } ?></p>
+                        <p class="kecil"><?php echo e($r["lokasi"]); ?> &middot; <?php echo e(menit_ke_jam($jp["tiba"])); ?>&ndash;<?php echo e(menit_ke_jam($jp["pulang"])); ?><?php if ($jp["km"] > 0) { ?> &middot; <?php echo e(number_format($jp["km"], 1, ",", ".")); ?> km <?php echo ($i === 0 && !empty($jad["asal"])) ? "dari titik awal" : "dari pos sebelumnya"; ?><?php } ?></p>
                         <?php foreach ($jp["catatan"] as $c) { ?>
                             <p class="jadwal-catatan <?php echo e($c[0]); ?>"><?php echo e($c[1]); ?></p>
                         <?php } ?>

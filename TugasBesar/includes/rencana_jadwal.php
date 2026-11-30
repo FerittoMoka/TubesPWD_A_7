@@ -17,16 +17,25 @@ function pastikan_rencana_hari($conn) {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
     /* Satu tanggal mulai per pengguna; hari ke-N dihitung dari sini.
-       revisi/diubah dipakai ekspor kalender agar impor ulang memperbarui event yang sama. */
+       revisi/diubah dipakai ekspor kalender agar impor ulang memperbarui event yang sama.
+       asal_* = titik awal perjalanan (opsional) yang dipakai jadwal, peta, dan tautan publik. */
     @mysqli_query($conn, "CREATE TABLE IF NOT EXISTS rencana_meta (
         user_id INT NOT NULL PRIMARY KEY,
         tanggal_mulai DATE DEFAULT NULL,
         revisi INT NOT NULL DEFAULT 0,
         diubah DATETIME DEFAULT NULL,
+        asal_lat DECIMAL(10,7) DEFAULT NULL,
+        asal_lng DECIMAL(10,7) DEFAULT NULL,
+        asal_nama VARCHAR(100) NOT NULL DEFAULT '',
+        asal_kunci VARCHAR(40) NOT NULL DEFAULT '',
         CONSTRAINT fk_meta_pengguna FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     @mysqli_query($conn, "ALTER TABLE rencana_meta ADD COLUMN IF NOT EXISTS revisi INT NOT NULL DEFAULT 0");
     @mysqli_query($conn, "ALTER TABLE rencana_meta ADD COLUMN IF NOT EXISTS diubah DATETIME DEFAULT NULL");
+    @mysqli_query($conn, "ALTER TABLE rencana_meta ADD COLUMN IF NOT EXISTS asal_lat DECIMAL(10,7) DEFAULT NULL");
+    @mysqli_query($conn, "ALTER TABLE rencana_meta ADD COLUMN IF NOT EXISTS asal_lng DECIMAL(10,7) DEFAULT NULL");
+    @mysqli_query($conn, "ALTER TABLE rencana_meta ADD COLUMN IF NOT EXISTS asal_nama VARCHAR(100) NOT NULL DEFAULT ''");
+    @mysqli_query($conn, "ALTER TABLE rencana_meta ADD COLUMN IF NOT EXISTS asal_kunci VARCHAR(40) NOT NULL DEFAULT ''");
 
     return $ok;
 }
@@ -86,6 +95,97 @@ function hapus_tanggal_mulai($conn, $uid) {
     mysqli_stmt_bind_param($st, "i", $uid);
     $ok = mysqli_stmt_execute($st);
     mysqli_stmt_close($st);
+    if ($ok) { tandai_rencana_berubah($conn, $uid); }
+    return (bool) $ok;
+}
+
+/* ---------- Titik awal perjalanan (opsional) ---------- */
+
+/* "-7,80" maupun "-7.80" -> float; null bila bukan angka yang wajar. */
+function angka_koordinat($teks) {
+    $teks = trim(str_replace(",", ".", (string) $teks));
+    if ($teks === "" || preg_match('/^-?\d{1,3}(\.\d+)?$/', $teks) !== 1) { return null; }
+    return (float) $teks;
+}
+
+/* Pasangan teks koordinat -> array(lat, lng); null bila tidak valid. */
+function koordinat_parse($lat, $lng) {
+    $lat = angka_koordinat($lat);
+    $lng = angka_koordinat($lng);
+    if ($lat === null || $lng === null) { return null; }
+    if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180) { return null; }
+    return array($lat, $lng);
+}
+
+/* Titik awal siap pakai: array("nama", "lat", "lng", "kunci") atau null bila tidak ada/tidak valid. */
+function asal_berkoordinat($asal) {
+    if (!is_array($asal)) { return null; }
+    $pasangan = koordinat_parse($asal["lat"] ?? "", $asal["lng"] ?? "");
+    if ($pasangan === null) { return null; }
+    $nama = trim((string) ($asal["nama"] ?? ""));
+    return array(
+        "nama" => $nama !== "" ? $nama : "Titik awal",
+        "lat" => $pasangan[0],
+        "lng" => $pasangan[1],
+        "kunci" => (string) ($asal["kunci"] ?? ""),
+    );
+}
+
+/* Titik awal tersimpan milik satu pengguna; null bila belum diatur atau tabel belum siap. */
+function ambil_asal_rencana($conn, $uid) {
+    try {
+        $st = @mysqli_prepare($conn, "SELECT asal_lat, asal_lng, asal_nama, asal_kunci FROM rencana_meta WHERE user_id = ?");
+        if (!$st) { return null; }
+        mysqli_stmt_bind_param($st, "i", $uid);
+        mysqli_stmt_execute($st);
+        $baris = mysqli_fetch_assoc(mysqli_stmt_get_result($st));
+        mysqli_stmt_close($st);
+    } catch (Throwable $e) {
+        return null;
+    }
+    if (!$baris || $baris["asal_lat"] === null || $baris["asal_lng"] === null) { return null; }
+    return asal_berkoordinat(array(
+        "nama" => $baris["asal_nama"],
+        "lat" => $baris["asal_lat"],
+        "lng" => $baris["asal_lng"],
+        "kunci" => $baris["asal_kunci"],
+    ));
+}
+
+/* Simpan/ganti titik awal. $kunci = "tugu", "dest:12", "lokasi", atau "manual". */
+function simpan_asal_rencana($conn, $uid, $lat, $lng, $nama, $kunci) {
+    $pasangan = koordinat_parse($lat, $lng);
+    if ($pasangan === null) { return false; }
+    $nama = mb_substr(trim((string) $nama), 0, 100, "UTF-8");
+    if ($nama === "") { $nama = "Titik awal"; }
+    $kunci = mb_substr((string) $kunci, 0, 40, "UTF-8");
+    try {
+        $st = @mysqli_prepare($conn, "INSERT INTO rencana_meta (user_id, asal_lat, asal_lng, asal_nama, asal_kunci)
+            VALUES (?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE asal_lat = VALUES(asal_lat), asal_lng = VALUES(asal_lng),
+                asal_nama = VALUES(asal_nama), asal_kunci = VALUES(asal_kunci)");
+        if (!$st) { return false; }
+        mysqli_stmt_bind_param($st, "iddss", $uid, $pasangan[0], $pasangan[1], $nama, $kunci);
+        $ok = mysqli_stmt_execute($st);
+        mysqli_stmt_close($st);
+    } catch (Throwable $e) {
+        return false;
+    }
+    if ($ok) { tandai_rencana_berubah($conn, $uid); }
+    return (bool) $ok;
+}
+
+/* Hapus titik awal tanpa menghapus baris meta lain (tanggal mulai, revisi kalender). */
+function hapus_asal_rencana($conn, $uid) {
+    try {
+        $st = @mysqli_prepare($conn, "UPDATE rencana_meta SET asal_lat = NULL, asal_lng = NULL, asal_nama = '', asal_kunci = '' WHERE user_id = ?");
+        if (!$st) { return false; }
+        mysqli_stmt_bind_param($st, "i", $uid);
+        $ok = mysqli_stmt_execute($st);
+        mysqli_stmt_close($st);
+    } catch (Throwable $e) {
+        return false;
+    }
     if ($ok) { tandai_rencana_berubah($conn, $uid); }
     return (bool) $ok;
 }
@@ -207,29 +307,37 @@ function catatan_jam_buka($teks_jam, $tiba, $pulang) {
 
 /* Susun jadwal satu hari dari daftar item berurutan.
    $hari = array("tgl" => ..., "pekan" => ...) dari info_hari(), atau null bila tanggal belum diisi.
+   $asal = titik awal opsional dari ambil_asal_rencana(); bila ada, perjalanan dari titik awal
+   dihitung sebagai leg pertama sehingga jam tiba dan jarak sama dengan rute di peta.
    Jarak dan waktu tempuh diambil dari cache rute OSRM (sama dengan angka di peta); haversine
    dengan asumsi 30 km/jam hanya dipakai bila rute jalan tidak tersedia. */
-function susun_jadwal_hari($items, $mulai, $hari = null, $conn = null) {
+function susun_jadwal_hari($items, $mulai, $hari = null, $conn = null, $asal = null) {
     $pekan = $hari ? (int) $hari["pekan"] : 0;
+    $asal = asal_berkoordinat($asal);
     $jadwal = array(
         "mulai" => $mulai, "selesai" => $mulai, "km" => 0.0,
         "pekan" => $pekan, "tanggal" => $hari ? $hari["tgl"] : null,
-        "menit_jalan" => 0, "menit_kunjungan" => 0, "item" => array(),
+        "menit_jalan" => 0, "menit_kunjungan" => 0, "asal" => $asal, "item" => array(),
     );
     $waktu = $mulai;
-    $sebelum = null;
+    /* Tanpa titik awal, leg pertama baru ada antara destinasi ke-1 dan ke-2. */
+    $sebelum = $asal ? array("latitude" => $asal["lat"], "longitude" => $asal["lng"]) : null;
 
     /* Satu rute per hari untuk seluruh leg, sehingga angkanya sama dengan rute di peta. */
     $rute = null;
     if ($conn !== null) {
-        $jalur = jalur_rute_items($items);
+        $titik = $items;
+        if ($asal) { array_unshift($titik, array("latitude" => $asal["lat"], "longitude" => $asal["lng"])); }
+        $jalur = jalur_rute_items($titik);
         if ($jalur !== "") { $rute = rute_tersimpan($conn, $jalur); }
     }
 
     foreach ($items as $i => $it) {
         $km = 0.0;
         $menit_jalan = 0;
-        $leg = ($rute !== null && isset($rute["legs"][$i - 1])) ? $rute["legs"][$i - 1] : null;
+        /* Dengan titik awal, legs[0] adalah perjalanan menuju destinasi pertama. */
+        $indeks_leg = $asal ? $i : $i - 1;
+        $leg = ($rute !== null && isset($rute["legs"][$indeks_leg])) ? $rute["legs"][$indeks_leg] : null;
         if ($sebelum !== null
             && $it["latitude"] !== null && $it["longitude"] !== null
             && $sebelum["latitude"] !== null && $sebelum["longitude"] !== null) {
@@ -322,13 +430,14 @@ function muat_rencana_pengguna($conn, $uid) {
 
     $jam_mulai_hari = ambil_jam_mulai_hari($conn, $uid);
     $tanggal_mulai = ambil_tanggal_mulai($conn, $uid);
+    $asal_rencana = ambil_asal_rencana($conn, $uid);
     $jadwal_hari = array();
     $jarak_total = 0.0;
     foreach ($hari_list as $h => $blok) {
         $mulai = jam_ke_menit($jam_mulai_hari[$h] ?? "08:00");
         if ($mulai === null) { $mulai = 8 * 60; }
         $info = $tanggal_mulai !== "" ? info_hari($tanggal_mulai, $h) : null;
-        $jadwal_hari[$h] = susun_jadwal_hari($blok["item"], $mulai, $info, $conn);
+        $jadwal_hari[$h] = susun_jadwal_hari($blok["item"], $mulai, $info, $conn, $asal_rencana);
         $jarak_total += $jadwal_hari[$h]["km"];
     }
 
@@ -340,6 +449,7 @@ function muat_rencana_pengguna($conn, $uid) {
         "maks" => $total_maks,
         "km" => round($jarak_total, 1),
         "tanggal_mulai" => $tanggal_mulai,
+        "asal" => $asal_rencana,
         "jumlah_item" => count($rows),
         "revisi" => $revisi["revisi"],
         "diubah" => $revisi["diubah"],
@@ -469,7 +579,7 @@ function pastikan_rencana_snapshot($conn) {
 /* Salin keadaan rencana SEBELUM diubah. Maksimal 5 riwayat per pengguna. */
 function simpan_snapshot_rencana($conn, $uid, $aksi) {
     pastikan_rencana_snapshot($conn);
-    $isi = array("item" => array(), "jam" => array(), "tanggal" => "");
+    $isi = array("item" => array(), "jam" => array(), "tanggal" => "", "asal" => null);
 
     $st = @mysqli_prepare($conn, "SELECT destination_id, hari_ke, urutan FROM wishlists WHERE user_id = ? ORDER BY hari_ke, urutan, id");
     if ($st) {
@@ -485,6 +595,7 @@ function simpan_snapshot_rencana($conn, $uid, $aksi) {
         $isi["jam"][] = array("h" => (int) $h, "jam" => (string) $jam);
     }
     $isi["tanggal"] = ambil_tanggal_mulai($conn, $uid);
+    $isi["asal"] = ambil_asal_rencana($conn, $uid);
 
     $st = @mysqli_prepare($conn, "INSERT INTO rencana_snapshot (user_id, aksi, dibuat, isi) VALUES (?, ?, NOW(), ?)");
     if (!$st) { return false; }
@@ -521,16 +632,18 @@ function label_aksi_snapshot($aksi) {
         "rapikan"       => "rapikan urutan rute",
         "jam_hari"      => "ubah jam mulai hari",
         "tanggal_mulai" => "ubah tanggal mulai",
+        "titik_awal"    => "ubah titik awal perjalanan",
         "tambah_rencana" => "tambah destinasi ke rencana",
     );
     return $label[(string) $aksi] ?? "ubah rencana";
 }
 
 /* Ganti seluruh isi rencana dari data mentah: item (d=destinasi, h=hari, u=urutan),
-   jam (h + "HH:MM"), dan tanggal mulai yang sudah divalidasi (null = tanggal kosong).
+   jam (h + "HH:MM"), tanggal mulai yang sudah divalidasi (null = tanggal kosong),
+   dan titik awal opsional (null = tanpa titik awal).
    Dipakai pemulihan riwayat dan salin rencana. Tanpa transaksi; pemanggil yang membungkus.
    Destinasi yang sudah dihapus admin dilewati. Mengembalikan jumlah item yang disimpan. */
-function ganti_isi_rencana($conn, $uid, $item, $jam, $tanggal) {
+function ganti_isi_rencana($conn, $uid, $item, $jam, $tanggal, $asal = null) {
     $ada = array();
     $q = @mysqli_query($conn, "SELECT id FROM destinations");
     while ($q && ($d = mysqli_fetch_assoc($q))) { $ada[(int) $d["id"]] = true; }
@@ -569,9 +682,16 @@ function ganti_isi_rencana($conn, $uid, $item, $jam, $tanggal) {
     }
     mysqli_stmt_close($ins);
 
-    $st = mysqli_prepare($conn, "INSERT INTO rencana_meta (user_id, tanggal_mulai) VALUES (?, ?)
-        ON DUPLICATE KEY UPDATE tanggal_mulai = VALUES(tanggal_mulai)");
-    mysqli_stmt_bind_param($st, "is", $uid, $tanggal);
+    $st = mysqli_prepare($conn, "INSERT INTO rencana_meta (user_id, tanggal_mulai, asal_lat, asal_lng, asal_nama, asal_kunci)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE tanggal_mulai = VALUES(tanggal_mulai), asal_lat = VALUES(asal_lat),
+            asal_lng = VALUES(asal_lng), asal_nama = VALUES(asal_nama), asal_kunci = VALUES(asal_kunci)");
+    $asal_siap = asal_berkoordinat($asal);
+    $lat_simpan = $asal_siap ? $asal_siap["lat"] : null;
+    $lng_simpan = $asal_siap ? $asal_siap["lng"] : null;
+    $nama_simpan = $asal_siap ? $asal_siap["nama"] : "";
+    $kunci_simpan = $asal_siap ? $asal_siap["kunci"] : "";
+    mysqli_stmt_bind_param($st, "isddss", $uid, $tanggal, $lat_simpan, $lng_simpan, $nama_simpan, $kunci_simpan);
     mysqli_stmt_execute($st);
     mysqli_stmt_close($st);
 
@@ -599,7 +719,7 @@ function pulihkan_snapshot_rencana($conn, $uid) {
     mysqli_begin_transaction($conn);
     try {
         ganti_isi_rencana($conn, $uid, $isi["item"], (array) ($isi["jam"] ?? array()),
-            tanggal_valid($tanggal, true) ? $tanggal : null);
+            tanggal_valid($tanggal, true) ? $tanggal : null, $isi["asal"] ?? null);
 
         $hapus = mysqli_prepare($conn, "DELETE FROM rencana_snapshot WHERE id = ? AND user_id = ?");
         mysqli_stmt_bind_param($hapus, "ii", $baris["id"], $uid);

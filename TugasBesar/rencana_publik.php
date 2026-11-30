@@ -97,7 +97,16 @@ foreach ($data["hari"] as $h_peta => $blok_peta) {
     if (count($item_peta) > 0) { $peta_hari[] = array("hari" => (int) $h_peta, "item" => $item_peta); }
     $peta_titik += count($item_peta);
 }
-$tampil_peta = $peta_titik >= 2;
+/* Titik awal ikut digambar agar panjang rute di peta sama dengan jarak di jadwal. */
+$peta_asal = null;
+if (!empty($data["asal"])) {
+    $peta_asal = array(
+        "nama" => $data["asal"]["nama"],
+        "lat"  => (float) $data["asal"]["lat"],
+        "lng"  => (float) $data["asal"]["lng"],
+    );
+}
+$tampil_peta = ($peta_titik + ($peta_asal !== null ? 1 : 0)) >= 2;
 
 $judul = "Rencana Dolan (dibagikan)";
 require_once __DIR__ . "/includes/header.php";
@@ -167,7 +176,7 @@ require_once __DIR__ . "/includes/header.php";
                 <?php if ($tampil_biaya) { ?>
                     <p>Total estimasi tiket: <strong><?php echo e(rencana_harga($data["min"], $data["maks"])); ?></strong> <span class="kecil">(1 orang)</span></p>
                 <?php } ?>
-                <p>Estimasi jarak rute: <strong><?php echo e(number_format($data["km"], 1, ",", ".")); ?> km</strong> <span class="kecil">(belum termasuk perjalanan pulang)</span></p>
+                <p>Estimasi jarak rute: <strong><?php echo e(number_format($data["km"], 1, ",", ".")); ?> km</strong> <span class="kecil">(belum termasuk perjalanan pulang<?php if ($peta_asal !== null) { ?>, termasuk perjalanan dari titik awal<?php } ?>)</span></p>
                 <?php if ($tampil_biaya) { ?>
                     <p class="kecil">Perkiraan dari data harga tiket. Jam buka dan harga bisa berubah; konfirmasi ulang sebelum berangkat.</p>
                 <?php } else { ?>
@@ -184,7 +193,7 @@ require_once __DIR__ . "/includes/header.php";
 <script type="text/javascript">
 //<![CDATA[
 if (window.gambarRutePublik) {
-    window.gambarRutePublik("peta-rencana-publik", "peta-legenda", "peta-catatan", <?php echo json_encode($peta_hari, JSON_UNESCAPED_UNICODE); ?>);
+    window.gambarRutePublik("peta-rencana-publik", "peta-legenda", "peta-catatan", <?php echo json_encode($peta_hari, JSON_UNESCAPED_UNICODE); ?>, <?php echo json_encode($peta_asal, JSON_UNESCAPED_UNICODE); ?>);
 }
 //]]>
 </script>
