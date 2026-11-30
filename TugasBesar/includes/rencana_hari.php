@@ -34,6 +34,10 @@ $jumlah_item = count($blok["item"]);
         <?php } ?>
     <?php } ?>
 
+    <?php foreach ($jad["catatan_hari"] as $c_hari) { ?>
+        <p class="jadwal-catatan <?php echo e($c_hari[0]); ?>"><?php echo e($c_hari[1]); ?></p>
+    <?php } ?>
+
     <div class="daftar">
         <?php foreach ($blok["item"] as $i => $r) { $jad_i = $jad["item"][$i]; ?>
             <div class="baris baris-rencana">

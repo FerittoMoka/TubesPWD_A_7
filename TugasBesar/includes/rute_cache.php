@@ -6,6 +6,10 @@
 // Bentuk hasil sama dengan jawaban rute.php:
 // array("garis" => [[lat, lng], ...], "km" => float, "menit" => int, "legs" => [["km", "menit"], ...])
 
+/* Umur pakai hasil OSRM sebelum dianggap basi dan diambil ulang (hari).
+   Tanpa batas umur, waktu tempuh bisa membeku pada hasil lama saat kondisi jalan berubah. */
+if (!defined("RUTE_CACHE_UMUR_HARI")) { define("RUTE_CACHE_UMUR_HARI", 14); }
+
 /* Tabel dibuat sendiri saat pertama dibutuhkan, seperti rencana_hari/rencana_meta. */
 function pastikan_rute_cache($conn) {
     try {
@@ -64,7 +68,7 @@ function normalisasi_rute_osrm($j) {
 
 function ambil_rute_cache($conn, $jalur) {
     try {
-        $st = @mysqli_prepare($conn, "SELECT km, menit, legs, garis FROM rute_cache WHERE kunci = ?");
+        $st = @mysqli_prepare($conn, "SELECT km, menit, legs, garis, UNIX_TIMESTAMP(dibuat) AS dibuat_ts FROM rute_cache WHERE kunci = ?");
         if (!$st) { return null; }
         $kunci = sha1($jalur);
         mysqli_stmt_bind_param($st, "s", $kunci);
@@ -75,6 +79,11 @@ function ambil_rute_cache($conn, $jalur) {
         return null;
     }
     if (!$baris) { return null; }
+    /* Entri yang lebih tua dari RUTE_CACHE_UMUR_HARI dianggap tidak ada: rute_tersimpan()
+       akan meminta OSRM lagi lalu menyegarkan baris yang sama. Batas bawah 1 hari menjaga
+       nilai konfigurasi 0/negatif tidak membuat semua entri basi. */
+    $dibuat_ts = (int) ($baris["dibuat_ts"] ?? 0);
+    if ($dibuat_ts <= 0 || $dibuat_ts < time() - (max(1, (int) RUTE_CACHE_UMUR_HARI) * 86400)) { return null; }
     $legs = json_decode((string) $baris["legs"], true);
     $garis = json_decode((string) $baris["garis"], true);
     if (!is_array($legs) || !is_array($garis) || count($garis) < 2) { return null; }
@@ -106,7 +115,7 @@ function simpan_rute_cache($conn, $jalur, $rute) {
         $st = @mysqli_prepare($conn, "INSERT INTO rute_cache (kunci, jalur, km, menit, legs, garis, dibuat, terpakai)
             VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())
             ON DUPLICATE KEY UPDATE km = VALUES(km), menit = VALUES(menit), legs = VALUES(legs),
-                garis = VALUES(garis), terpakai = NOW()");
+                garis = VALUES(garis), dibuat = NOW(), terpakai = NOW()");
         if (!$st) { return false; }
         $kunci = sha1($jalur);
         $km = (float) $rute["km"];

@@ -321,6 +321,7 @@ function susun_jadwal_hari($items, $mulai, $hari = null, $conn = null, $asal = n
         "mulai" => $mulai, "selesai" => $mulai, "km" => 0.0,
         "pekan" => $pekan, "tanggal" => $hari ? $hari["tgl"] : null,
         "menit_jalan" => 0, "menit_kunjungan" => 0, "asal" => $asal, "item" => array(),
+        "catatan_hari" => array(),
     );
     $waktu = $mulai;
     /* Tanpa titik awal, leg pertama baru ada antara destinasi ke-1 dan ke-2. */
@@ -387,6 +388,31 @@ function susun_jadwal_hari($items, $mulai, $hari = null, $conn = null, $asal = n
     if (count($jadwal["item"]) > 0) {
         $akhir = end($jadwal["item"]);
         $jadwal["selesai"] = $akhir["pulang"];
+
+        /* Peringatan tingkat hari. Ambang sengaja longgar supaya rencana wajar (mis. 08.00-13.00,
+           65 km) tetap tanpa catatan; hari kosong juga tidak pernah menghasilkan peringatan. */
+        if ($jadwal["selesai"] >= 1320) {
+            $jadwal["catatan_hari"][] = array("peringatan", "Perkiraan selesai pukul "
+                . menit_ke_jam($jadwal["selesai"])
+                . " — hari sudah malam. Pertimbangkan memulai lebih pagi atau memangkas destinasi.");
+        }
+        if ($jadwal["selesai"] - $jadwal["mulai"] >= 780) {
+            $jadwal["catatan_hari"][] = array("peringatan", "Rentang hari "
+                . jam_ringkas($jadwal["selesai"] - $jadwal["mulai"]) . " jam ("
+                . menit_ke_jam($jadwal["mulai"]) . "\u{2013}" . menit_ke_jam($jadwal["selesai"])
+                . "). Sisipkan istirahat atau pindahkan satu destinasi ke hari lain.");
+        }
+        if ($jadwal["menit_jalan"] >= 180) {
+            $jadwal["catatan_hari"][] = array("peringatan", "Total perjalanan "
+                . jam_ringkas($jadwal["menit_jalan"]) . " jam ("
+                . number_format($jadwal["km"], 1, ",", ".") . " km) untuk "
+                . jam_ringkas($jadwal["menit_kunjungan"])
+                . " jam di lokasi. Pertimbangkan memangkas destinasi yang paling jauh.");
+        } elseif ($jadwal["menit_jalan"] >= 90 && $jadwal["menit_jalan"] > $jadwal["menit_kunjungan"]) {
+            $jadwal["catatan_hari"][] = array("peringatan", "Waktu di jalan "
+                . (int) $jadwal["menit_jalan"] . " menit, lebih panjang daripada waktu di lokasi ("
+                . (int) $jadwal["menit_kunjungan"] . " menit).");
+        }
     }
     return $jadwal;
 }
