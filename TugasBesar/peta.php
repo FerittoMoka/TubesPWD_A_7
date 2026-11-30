@@ -314,8 +314,8 @@ require_once __DIR__ . "/includes/header.php";
     var layerPOI = L.layerGroup().addTo(peta);
     var layerRute = L.layerGroup().addTo(peta);
 
-    /* Pane sendiri di atas markerPane (600) agar garis rute tidak tertutup pin. */
-    DolanRute.siapkanPane(peta, "paneRute");
+    /* Pane + gaya garis rute untuk peta ini (bawaan modul). */
+    var penggambar = DolanRute.siapkan(peta, "paneRute");
 
     function esc(s) {
         return String(s)
@@ -495,15 +495,6 @@ require_once __DIR__ . "/includes/header.php";
             layerHari[hari] = L.layerGroup().addTo(layerRute);
         }
         return layerHari[hari];
-    }
-
-    /* Garis lurus selalu digambar lebih dulu sebagai cadangan bila layanan rute gagal. */
-    function gambarRuteLurus(coords, warna, hari) {
-        DolanRute.gambarLurus(coords, warna, layerUntuk(hari), { pane: "paneRute" });
-    }
-
-    function gambarRuteJalan(garis, warna, hari) {
-        DolanRute.gambarJalan(garis, warna, layerUntuk(hari), { pane: "paneRute" });
     }
 
     function hitungTitik(grup) {
@@ -698,9 +689,10 @@ require_once __DIR__ . "/includes/header.php";
 
         var grup = grupTampil();
         var perluRute = 0;
+        /* Garis lurus selalu digambar lebih dulu sebagai cadangan bila layanan rute gagal. */
         grup.forEach(function (g) {
             if (g.item.length < 2) { return; }
-            gambarRuteLurus(g.item.map(function (it) { return [it.lat, it.lng]; }), warnaHari(g.hari), g.hari);
+            penggambar.gambarLurus(g.item.map(function (it) { return [it.lat, it.lng]; }), warnaHari(g.hari), layerUntuk(g.hari));
             perluRute++;
         });
 
@@ -754,7 +746,7 @@ require_once __DIR__ . "/includes/header.php";
 
         /* Satu bentuk data untuk hasil cache maupun jawaban OSRM. */
         function terapkanRute(g, hasil) {
-            gambarRuteJalan(hasil.garis, warnaHari(g.hari), g.hari);
+            penggambar.gambarJalan(hasil.garis, warnaHari(g.hari), layerUntuk(g.hari));
             geometriHari[g.hari] = hasil.garis;
             infoHari[g.hari] = { km: hasil.km, menit: hasil.menit };
             legsHari[g.hari] = hasil.legs.map(function (l, i) {

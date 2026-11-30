@@ -2,9 +2,6 @@
    Gambar garis, pane, palet, dan permintaan OSRM memakai assets/js/rute-bersama.js.
    Data: array hari [{ hari: 1, item: [{ nama, lat, lng }] }]. */
 (function () {
-    var PANE = "paneRutePublik";
-    var GAYA_JALAN = { pane: PANE, casingWeight: 5, casingOpacity: 0.45, weight: 3 };
-
     function esc(s) {
         return String(s)
             .replace(/&/g, "&amp;")
@@ -22,7 +19,7 @@
             maxZoom: 18,
             attribution: "&copy; OpenStreetMap"
         }).addTo(peta);
-        DolanRute.siapkanPane(peta, PANE);
+        var penggambar = DolanRute.siapkan(peta, "paneRutePublik", { weight: 3, casingWeight: 5, casingOpacity: 0.45 });
 
         var batas = null;
         var catatanEl = document.getElementById(idCatatan);
@@ -44,7 +41,7 @@
             var batasWaktu = setTimeout(function () { if (kendali) { kendali.abort(); } }, 8000);
             DolanRute.ambilRute(jalur, kendali ? kendali.signal : null).then(function (hasil) {
                 clearTimeout(batasWaktu);
-                DolanRute.gambarJalan(hasil.garis, warna, lapis, GAYA_JALAN);
+                penggambar.gambarJalan(hasil.garis, warna, lapis);
             }).catch(function () {
                 clearTimeout(batasWaktu);
                 tampilCatatan();
@@ -59,7 +56,7 @@
 
             if (titik.length >= 2) {
                 /* Garis putus-putus tampil dulu, lalu diganti garis jalan bila OSRM menjawab. */
-                DolanRute.gambarLurus(titik, warna, lapis, { pane: PANE, weight: 3 });
+                penggambar.gambarLurus(titik, warna, lapis);
                 ambilJalur(g, warna, lapis);
             }
 
