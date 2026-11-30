@@ -4,6 +4,7 @@
 // Hari kunjungan selalu diturunkan dari tanggal mulai, jadi tidak ada penyimpanan hari terpisah.
 require_once __DIR__ . "/jam_buka.php";
 require_once __DIR__ . "/fungsi.php";
+require_once __DIR__ . "/rute_cache.php";
 
 function pastikan_rencana_hari($conn) {
     $ok = (bool) @mysqli_query($conn, "CREATE TABLE IF NOT EXISTS rencana_hari (
@@ -206,8 +207,9 @@ function catatan_jam_buka($teks_jam, $tiba, $pulang) {
 
 /* Susun jadwal satu hari dari daftar item berurutan.
    $hari = array("tgl" => ..., "pekan" => ...) dari info_hari(), atau null bila tanggal belum diisi.
-   Perkiraan perjalanan memakai kecepatan rata-rata 30 km/jam, dibulatkan ke 5 menit. */
-function susun_jadwal_hari($items, $mulai, $hari = null) {
+   Jarak dan waktu tempuh diambil dari cache rute OSRM (sama dengan angka di peta); haversine
+   dengan asumsi 30 km/jam hanya dipakai bila rute jalan tidak tersedia. */
+function susun_jadwal_hari($items, $mulai, $hari = null, $conn = null) {
     $pekan = $hari ? (int) $hari["pekan"] : 0;
     $jadwal = array(
         "mulai" => $mulai, "selesai" => $mulai, "km" => 0.0,
@@ -217,14 +219,28 @@ function susun_jadwal_hari($items, $mulai, $hari = null) {
     $waktu = $mulai;
     $sebelum = null;
 
+    /* Satu rute per hari untuk seluruh leg, sehingga angkanya sama dengan rute di peta. */
+    $rute = null;
+    if ($conn !== null) {
+        $jalur = jalur_rute_items($items);
+        if ($jalur !== "") { $rute = rute_tersimpan($conn, $jalur); }
+    }
+
     foreach ($items as $i => $it) {
         $km = 0.0;
+        $menit_jalan = 0;
+        $leg = ($rute !== null && isset($rute["legs"][$i - 1])) ? $rute["legs"][$i - 1] : null;
         if ($sebelum !== null
             && $it["latitude"] !== null && $it["longitude"] !== null
             && $sebelum["latitude"] !== null && $sebelum["longitude"] !== null) {
-            $km = jarak_km($sebelum["latitude"], $sebelum["longitude"], $it["latitude"], $it["longitude"]);
+            if ($leg !== null) {
+                $km = (float) $leg["km"];
+                $menit_jalan = (int) $leg["menit"];
+            } else {
+                $km = jarak_km($sebelum["latitude"], $sebelum["longitude"], $it["latitude"], $it["longitude"]);
+                $menit_jalan = $km > 0 ? max(5, (int) (round(($km / 30) * 60 / 5) * 5)) : 0;
+            }
         }
-        $menit_jalan = $km > 0 ? max(5, (int) (round(($km / 30) * 60 / 5) * 5)) : 0;
         $waktu += $menit_jalan;
 
         list($dmin, $dmax) = durasi_kunjungan_menit($it["kategori"] ?? "");
@@ -312,7 +328,7 @@ function muat_rencana_pengguna($conn, $uid) {
         $mulai = jam_ke_menit($jam_mulai_hari[$h] ?? "08:00");
         if ($mulai === null) { $mulai = 8 * 60; }
         $info = $tanggal_mulai !== "" ? info_hari($tanggal_mulai, $h) : null;
-        $jadwal_hari[$h] = susun_jadwal_hari($blok["item"], $mulai, $info);
+        $jadwal_hari[$h] = susun_jadwal_hari($blok["item"], $mulai, $info, $conn);
         $jarak_total += $jadwal_hari[$h]["km"];
     }
 

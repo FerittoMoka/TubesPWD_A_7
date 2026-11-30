@@ -104,7 +104,7 @@ if (sudah_login()) {
             }
             $mulai_r = jam_ke_menit($jam_mulai_hari[$h_r] ?? "08:00");
             if ($mulai_r === null) { $mulai_r = 8 * 60; }
-            $jadwal_r = susun_jadwal_hari($item_hari, $mulai_r, $tanggal_mulai !== "" ? info_hari($tanggal_mulai, $h_r) : null);
+            $jadwal_r = susun_jadwal_hari($item_hari, $mulai_r, $tanggal_mulai !== "" ? info_hari($tanggal_mulai, $h_r) : null, $conn);
             foreach ($daftar_i as $pos_r => $i_r) {
                 $teks_r = array();
                 foreach ($jadwal_r["item"][$pos_r]["catatan"] as $c_r) { $teks_r[] = $c_r[1]; }

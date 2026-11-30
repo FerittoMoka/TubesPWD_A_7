@@ -48,27 +48,16 @@
         return { gambarLurus: gambarLurus, gambarJalan: gambarJalan };
     }
 
-    /* Satu bentuk hasil untuk peta maupun cache: { garis, km, menit, legs: [{km, menit}] }.
+    /* Rute lewat cache server (rute.php), bukan OSRM langsung, supaya peta, halaman publik,
+       dan Mode Perjalanan memakai hasil yang sama. Hasil: { garis, km, menit, legs: [{km, menit}] }.
        Pembatalan dan batas waktu tetap diatur pemanggil lewat signal. */
     function ambilRute(jalur, signal) {
-        var url = "https://router.project-osrm.org/route/v1/driving/" + jalur
-            + "?overview=full&geometries=geojson";
-        return fetch(url, { signal: signal }).then(function (r) {
+        return fetch("rute.php?jalur=" + encodeURIComponent(jalur), { signal: signal }).then(function (r) {
             if (!r.ok) { throw new Error("HTTP " + r.status); }
             return r.json();
         }).then(function (j) {
-            if (!j || !j.routes || !j.routes.length || !j.routes[0].geometry) {
-                throw new Error("rute kosong");
-            }
-            var rute = j.routes[0];
-            return {
-                garis: rute.geometry.coordinates.map(function (c) { return [c[1], c[0]]; }),
-                km: rute.distance / 1000,
-                menit: Math.max(1, Math.round(rute.duration / 60)),
-                legs: (rute.legs || []).map(function (l) {
-                    return { km: l.distance / 1000, menit: Math.max(1, Math.round(l.duration / 60)) };
-                })
-            };
+            if (!j || !j.garis || !j.garis.length) { throw new Error("rute kosong"); }
+            return { garis: j.garis, km: j.km, menit: j.menit, legs: j.legs || [] };
         });
     }
 
