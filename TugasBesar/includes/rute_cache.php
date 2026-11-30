@@ -17,7 +17,8 @@ function pastikan_rute_cache($conn) {
             legs MEDIUMTEXT NOT NULL,
             garis MEDIUMTEXT NOT NULL,
             dibuat DATETIME NOT NULL,
-            terpakai DATETIME NOT NULL
+            terpakai DATETIME NOT NULL,
+            KEY idx_terpakai (terpakai)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     } catch (Throwable $e) {
         return false;
@@ -85,6 +86,21 @@ function ambil_rute_cache($conn, $jalur) {
     );
 }
 
+/* Buang entri yang tidak ditulis/diperbarui selama $umur_hari, memakai kolom terpakai.
+   Sengaja hanya dipanggil dari simpan_rute_cache(): pembacaan cache di halaman tidak menambah kerja,
+   dan pembersihan ini pun jarang (lihat mt_rand di bawah). */
+function bersihkan_rute_cache($conn, $umur_hari = 30) {
+    $umur_hari = max(1, (int) $umur_hari);
+    /* Database lama belum punya indeks terpakai; ALTER gagal tanpa efek bila indeksnya sudah ada. */
+    try { @mysqli_query($conn, "ALTER TABLE rute_cache ADD INDEX idx_terpakai (terpakai)"); } catch (Throwable $e) {}
+    try {
+        $ok = @mysqli_query($conn, "DELETE FROM rute_cache WHERE terpakai < (NOW() - INTERVAL " . $umur_hari . " DAY)");
+        return $ok ? (int) mysqli_affected_rows($conn) : 0;
+    } catch (Throwable $e) {
+        return 0;
+    }
+}
+
 function simpan_rute_cache($conn, $jalur, $rute) {
     try {
         $st = @mysqli_prepare($conn, "INSERT INTO rute_cache (kunci, jalur, km, menit, legs, garis, dibuat, terpakai)
@@ -100,6 +116,8 @@ function simpan_rute_cache($conn, $jalur, $rute) {
         mysqli_stmt_bind_param($st, "ssdiss", $kunci, $jalur, $km, $menit, $legs, $garis);
         $ok = mysqli_stmt_execute($st);
         mysqli_stmt_close($st);
+        /* Penulisan cache jarang terjadi, jadi di sinilah pembersihan berkala dijalankan (~1 dari 20). */
+        if ($ok && mt_rand(1, 20) === 1) { bersihkan_rute_cache($conn); }
         return (bool) $ok;
     } catch (Throwable $e) {
         return false;

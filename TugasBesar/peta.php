@@ -258,6 +258,7 @@ require_once __DIR__ . "/includes/header.php";
         markerSaya.openPopup();
         if (terbang !== false) { peta.flyTo([lat, lng], 14, { duration: 0.8 }); }
         setStatusLokasi("Posisi Anda: <strong>" + Number(lat).toFixed(5) + ", " + Number(lng).toFixed(5) + "</strong> (" + esc(sumber) + ")", "sukses");
+        ikutiPosisi(lat, lng, sumber);
     }
 
     /* Listener dipasang sekarang; modul geolokasi.js dimuat dengan defer sehingga
@@ -864,6 +865,15 @@ require_once __DIR__ . "/includes/header.php";
         renderRute();
     }
 
+    /* Titik awal yang berasal dari "Lokasi saya" ikut pindah saat posisi diperbarui,
+       supaya pin Mulai tidak tertinggal dari pin Posisi Anda. */
+    function ikutiPosisi(lat, lng, sumber) {
+        if (nilaiAsal !== "lokasi" || !asalRute) { return; }
+        if (asalRute.lat === lat && asalRute.lng === lng) { return; }
+        pakaiAsal({ nama: "Lokasi saya", lat: lat, lng: lng }, "lokasi");
+        setStatusAsal("Titik awal: lokasi saya (" + esc(sumber) + ").", "sukses");
+    }
+
     if (selectAsal) {
         var grupDest = document.createElement("optgroup");
         grupDest.label = "Destinasi";
@@ -893,7 +903,9 @@ require_once __DIR__ . "/includes/header.php";
                 window.DolanLokasi.cari({
                     status: statusAsal,
                     onSukses: function (lat, lng, sumber) {
+                        /* Titik awal dulu, lalu pin posisi dan isian koordinat diisi lewat tampilPosisi(). */
                         pakaiAsal({ nama: "Lokasi saya", lat: lat, lng: lng }, "lokasi");
+                        tampilPosisi(lat, lng, sumber, false);
                         setStatusAsal("Titik awal: lokasi saya (" + esc(sumber) + ").", "sukses");
                     },
                     onGagal: function () { selectAsal.value = nilaiAsal; }
