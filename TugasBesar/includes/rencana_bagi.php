@@ -382,12 +382,15 @@ function ics_waktu_ubah($diubah) {
     return $d ? $d->setTimezone(new DateTimeZone("UTC"))->format('Ymd\THis\Z') : gmdate('Ymd\THis\Z');
 }
 
-function buat_ics_rencana($data) {
+/* $lewati = id destinasi yang tidak ikut diekspor; $hari > 0 membatasi ke satu hari saja.
+   $conn dipakai untuk menghitung ulang waktu tempuh saat daftar destinasi disaring. */
+function buat_ics_rencana($data, $lewati = array(), $hari = 0, $conn = null) {
     $stamp = gmdate('Ymd\THis\Z');
     /* SEQUENCE naik setiap rencana diubah, jadi impor ulang memperbarui event yang sama. */
     $urutan = max(0, (int) ($data["revisi"] ?? 0));
     $terakhir_ubah = ics_waktu_ubah($data["diubah"] ?? "");
     $tampil_biaya = empty($data["sembunyi_biaya"]);
+    $uid_rencana = (int) ($data["uid"] ?? 0);
 
     $baris = array(
         "BEGIN:VCALENDAR",
@@ -402,7 +405,15 @@ function buat_ics_rencana($data) {
     foreach ($data["hari"] as $h => $blok) {
         $jad = $data["jadwal"][$h] ?? null;
         if (!$jad || $jad["tanggal"] === null) { continue; }
-        foreach ($blok["item"] as $i => $r) {
+        if ($hari > 0 && (int) $h !== $hari) { continue; }
+        $item_tampil = $blok["item"];
+        if (count($lewati) > 0) {
+            $saring = saring_jadwal_hari($conn, $blok, $jad, $lewati);
+            if (count($saring["item_aktif"]) === 0) { continue; }
+            $jad = $saring["jadwal"];
+            $item_tampil = $saring["item_aktif"];
+        }
+        foreach ($item_tampil as $i => $r) {
             if (!isset($jad["item"][$i])) { continue; }
             $j = $jad["item"][$i];
 
@@ -418,14 +429,18 @@ function buat_ics_rencana($data) {
                     . "\nPerkiraan rute jalan (OSRM/OpenStreetMap); bisa berubah bila lalu lintas padat.";
 
                 $baris[] = "BEGIN:VEVENT";
-                /* Satu leg per destinasi dan wishlist unik per destinasi, jadi UID ini unik serta
-                   tetap sama selama baris rencananya tidak dibuat ulang (sama seperti UID kunjungan). */
-                $baris[] = "UID:dolan-jalan-" . (int) $r["id"] . "@dolanjogja";
+                /* UID memakai id pengguna + id destinasi, bukan id wishlist: id wishlist berubah
+                   saat snapshot dipulihkan, sedangkan pasangan ini tetap sehingga impor ulang
+                   memperbarui event yang sama. */
+                $baris[] = "UID:dolan-jalan-u" . $uid_rencana . "-d" . (int) $r["did"] . "@dolanjogja";
                 $baris[] = "DTSTAMP:" . $stamp;
                 $baris[] = "LAST-MODIFIED:" . $terakhir_ubah;
                 $baris[] = "SEQUENCE:" . $urutan;
                 $baris[] = "DTSTART:" . ics_waktu_utc($jad["tanggal"], $j["tiba"] - $j["menit_jalan"]);
                 $baris[] = "DTEND:" . ics_waktu_utc($jad["tanggal"], $j["tiba"]);
+                /* Perjalanan bisa tumpang tindih dengan jam selesai kunjungan (rentang durasi), jadi
+                   tidak ditandai sebagai waktu sibuk di kalender. */
+                $baris[] = "TRANSP:TRANSPARENT";
                 $baris[] = "SUMMARY:" . ics_escape("Perjalanan ke " . $r["nama"]);
                 if ($r["latitude"] !== null && $r["longitude"] !== null) {
                     $baris[] = "GEO:" . (float) $r["latitude"] . ";" . (float) $r["longitude"];
@@ -442,7 +457,7 @@ function buat_ics_rencana($data) {
             foreach ($j["catatan"] as $c) { $ket .= "\n" . $c[1]; }
 
             $baris[] = "BEGIN:VEVENT";
-            $baris[] = "UID:dolan-item-" . (int) $r["id"] . "@dolanjogja";
+            $baris[] = "UID:dolan-item-u" . $uid_rencana . "-d" . (int) $r["did"] . "@dolanjogja";
             $baris[] = "DTSTAMP:" . $stamp;
             $baris[] = "LAST-MODIFIED:" . $terakhir_ubah;
             $baris[] = "SEQUENCE:" . $urutan;
@@ -466,7 +481,7 @@ function buat_ics_rencana($data) {
 }
 
 /* $langganan = true: berkas ditampilkan sebagai langganan kalender, bukan unduhan sekali. */
-function kirim_ics_rencana($data, $langganan = false) {
+function kirim_ics_rencana($data, $langganan = false, $lewati = array(), $hari = 0, $conn = null) {
     $nama = "rencana-dolan";
     if ($data["tanggal_mulai"] !== "") { $nama .= "-" . str_replace("-", "", $data["tanggal_mulai"]); }
     $nama .= ".ics";
@@ -483,5 +498,5 @@ function kirim_ics_rencana($data, $langganan = false) {
     header("X-Content-Type-Options: nosniff");
     header("X-Robots-Tag: noindex, nofollow");
     header("Referrer-Policy: no-referrer");
-    echo buat_ics_rencana($data);
+    echo buat_ics_rencana($data, $lewati, $hari, $conn);
 }

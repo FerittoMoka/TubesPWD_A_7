@@ -417,6 +417,43 @@ function susun_jadwal_hari($items, $mulai, $hari = null, $conn = null, $asal = n
     return $jadwal;
 }
 
+/* Susun ulang jadwal satu hari tanpa sebagian destinasi, dipakai Mode Perjalanan dan ekspor .ics.
+   $lewati berisi id destinasi (did), bukan nomor pos, supaya daftar lewati tetap berlaku saat
+   pengguna berpindah hari. $mulai opsional untuk menghitung ulang dari waktu sekarang.
+   Mengembalikan jadwal, peta pos -> item jadwal, daftar item/pos aktif, dan pos yang dilewati. */
+function saring_jadwal_hari($conn, $blok, $jad, $lewati = array(), $mulai = null) {
+    $lewati = array_map("intval", (array) $lewati);
+    $item_aktif = array();
+    $pos_aktif = array();
+    $pos_dilewati = array();
+    foreach ($blok["item"] as $i => $r) {
+        if (in_array((int) $r["did"], $lewati, true)) {
+            $pos_dilewati[] = $i + 1;
+            continue;
+        }
+        $item_aktif[] = $r;
+        $pos_aktif[] = $i + 1;
+    }
+
+    $jadwal = $jad;
+    if (count($pos_dilewati) > 0 || $mulai !== null) {
+        $info = $jad["tanggal"] !== null
+            ? array("tgl" => $jad["tanggal"], "pekan" => $jad["pekan"]) : null;
+        $jadwal = susun_jadwal_hari($item_aktif, $mulai !== null ? $mulai : $jad["mulai"],
+            $info, $conn, $jad["asal"] ?? null);
+    }
+
+    $per_pos = array();
+    foreach ($pos_aktif as $k => $pos) { $per_pos[$pos] = $jadwal["item"][$k]; }
+    return array(
+        "jadwal" => $jadwal,
+        "per_pos" => $per_pos,
+        "item_aktif" => $item_aktif,
+        "pos_aktif" => $pos_aktif,
+        "dilewati" => $pos_dilewati,
+    );
+}
+
 /* ---------- Format harga dan data rencana bersama ---------- */
 if (!function_exists("rencana_rp")) {
     function rencana_rp($n) { return "Rp " . number_format((int) $n, 0, ",", "."); }
@@ -477,6 +514,7 @@ function muat_rencana_pengguna($conn, $uid) {
     return array(
         "hari" => $hari_list,
         "jadwal" => $jadwal_hari,
+        "uid" => (int) $uid,
         "min" => $total_min,
         "maks" => $total_maks,
         "km" => round($jarak_total, 1),
@@ -694,9 +732,10 @@ function ganti_isi_rencana($conn, $uid, $item, $jam, $tanggal, $asal = null) {
         if (!isset($ada[$did])) { continue; }
         $hari = max(1, min(7, (int) ($it["h"] ?? 1)));
         $urut = max(1, (int) ($it["u"] ?? 1));
-        /* 0/kosong = kembali ke rentang kategori; batas atas sama dengan form (12 jam). */
-        $durasi = max(0, min(720, (int) ($it["m"] ?? 0)));
-        $durasi = $durasi > 0 ? $durasi : null;
+        /* 0/kosong = kembali ke rentang kategori; nilai di luar 15-720 dinormalkan ke NULL
+           agar data dari snapshot/salinan tidak memasukkan durasi yang tidak bisa dibuat form. */
+        $durasi = (int) ($it["m"] ?? 0);
+        $durasi = ($durasi >= 15 && $durasi <= 720) ? $durasi : null;
         mysqli_stmt_bind_param($ins, "iiiis", $uid, $did, $hari, $urut, $durasi);
         mysqli_stmt_execute($ins);
         $jumlah++;

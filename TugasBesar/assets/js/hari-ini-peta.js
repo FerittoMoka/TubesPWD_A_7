@@ -101,8 +101,16 @@
                 iconAnchor: [11, 11],
                 popupAnchor: [0, -12]
             });
-            L.marker([t.lat, t.lng], { icon: ikon }).addTo(peta)
-                .bindPopup("<strong>" + esc(t.nama) + "</strong><br />Posisi " + t.pos + " hari ini");
+            var penanda = L.marker([t.lat, t.lng], {
+                icon: ikon,
+                title: t.nama,
+                alt: "Pos " + t.pos + ": " + t.nama
+            }).addTo(peta);
+            penanda.bindPopup("<strong>" + esc(t.nama) + "</strong><br />Posisi " + t.pos + " hari ini");
+            /* divIcon tidak punya teks alternatif, jadi beri nama untuk pembaca layar. */
+            if (penanda.getElement()) {
+                penanda.getElement().setAttribute("aria-label", "Pos " + t.pos + ": " + t.nama);
+            }
         });
         if (batas && batas.isValid()) { peta.fitBounds(batas.pad(0.25), { animate: false }); }
 

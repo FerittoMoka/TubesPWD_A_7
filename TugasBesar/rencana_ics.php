@@ -42,6 +42,17 @@ if ($token !== "") {
 $data = muat_rencana_pengguna($conn, $uid);
 $data["sembunyi_biaya"] = $sembunyi_biaya;
 
+/* Filter opsional: lewati=id destinasi (dipisah koma) dan hari=N untuk satu hari saja. */
+$lewati = array();
+foreach (explode(",", (string) ($_GET["lewati"] ?? "")) as $v) {
+    $v = (int) trim($v);
+    if ($v > 0 && !in_array($v, $lewati, true)) { $lewati[] = $v; }
+}
+$hari = max(0, (int) ($_GET["hari"] ?? 0));
+if ($hari > 0 && !isset($data["jadwal"][$hari])) {
+    ics_tolak(404, "Hari yang diminta tidak ada di rencana ini.");
+}
+
 if (count($data["hari"]) === 0) {
     ics_tolak(404, "Rencana ini masih kosong, belum ada jadwal yang bisa diekspor.");
 }
@@ -49,4 +60,15 @@ if ($data["tanggal_mulai"] === "") {
     ics_tolak(400, "Isi tanggal mulai di halaman Rencana Dolan agar jadwal bisa diekspor ke kalender.");
 }
 
-kirim_ics_rencana($data, $langganan);
+$jumlah_tampil = 0;
+foreach ($data["hari"] as $h => $blok) {
+    if ($hari > 0 && (int) $h !== $hari) { continue; }
+    if (count($lewati) === 0) { $jumlah_tampil += count($blok["item"]); continue; }
+    $saring = saring_jadwal_hari($conn, $blok, $data["jadwal"][$h], $lewati);
+    $jumlah_tampil += count($saring["item_aktif"]);
+}
+if ($jumlah_tampil === 0) {
+    ics_tolak(404, "Tidak ada destinasi yang bisa diekspor dengan filter itu.");
+}
+
+kirim_ics_rencana($data, $langganan, $lewati, $hari, $conn);

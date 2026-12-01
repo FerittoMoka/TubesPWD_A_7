@@ -176,10 +176,19 @@ function rute_tersimpan($conn, $jalur) {
 
     $rute = ambil_rute_cache($conn, $jalur);
     if ($rute !== null) { return $rute; }
-    if ($putus) { return null; }
+    /* Kegagalan OSRM ditunda sebentar per sesi agar halaman berikutnya tidak menunggu 4 detik lagi. */
+    if ($putus || (session_status() === PHP_SESSION_ACTIVE
+        && !empty($_SESSION["rute_gagal_sampai"]) && time() < (int) $_SESSION["rute_gagal_sampai"])) {
+        return null;
+    }
 
     $rute = minta_rute_osrm($jalur);
-    if ($rute === null) { $putus = true; return null; }
+    if ($rute === null) {
+        $putus = true;
+        if (session_status() === PHP_SESSION_ACTIVE) { $_SESSION["rute_gagal_sampai"] = time() + 60; }
+        return null;
+    }
+    if (session_status() === PHP_SESSION_ACTIVE) { unset($_SESSION["rute_gagal_sampai"]); }
     simpan_rute_cache($conn, $jalur, $rute);
     return $rute;
 }

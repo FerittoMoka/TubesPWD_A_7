@@ -35,6 +35,22 @@ if ($situs_lain || ($asal !== "" && !rute_asal_situs_sendiri($asal))) {
     exit;
 }
 
+/* Pembatas sederhana per sesi: halaman normal memakai cache, jadi 120 permintaan/5 menit
+   sudah jauh lebih dari cukup dan mencegah endpoint ini dipakai menguras kuota OSRM. */
+if (session_status() !== PHP_SESSION_ACTIVE) { @session_start(); }
+$kini = time();
+$riwayat = isset($_SESSION["rute_permintaan"]) && is_array($_SESSION["rute_permintaan"])
+    ? $_SESSION["rute_permintaan"] : array();
+$riwayat = array_values(array_filter($riwayat, function ($t) use ($kini) { return (int) $t > $kini - 300; }));
+if (count($riwayat) >= 120) {
+    http_response_code(429);
+    header("Retry-After: 60");
+    echo json_encode(array("error" => "terlalu banyak permintaan rute, coba lagi sebentar"));
+    exit;
+}
+$riwayat[] = $kini;
+$_SESSION["rute_permintaan"] = $riwayat;
+
 $jalur = trim((string) ($_GET["jalur"] ?? ""));
 $bagian = $jalur === "" ? array() : explode(";", $jalur);
 $sah = count($bagian) >= 2 && count($bagian) <= 25;
