@@ -158,7 +158,7 @@ TugasBesar/
 - `php tools/db_kelola.php daftar` — menampilkan backup yang tersedia.
 - `php tools/db_kelola.php restore backups/NAMA.sql` — memulihkan backup. Isinya diimpor ke database sementara dan divalidasi lebih dulu; database hidup baru disentuh setelah lolos.
 - `php tools/db_kelola.php reset` — backup otomatis, validasi seed di database sementara, lalu isi ulang database hidup dari `database.sql`.
-- `php tools/uji_jadwal.php` — uji regresi jadwal, peringatan tingkat hari, filter lewati, dan keluaran `.ics` (UID, lipatan baris, filter hari/lewati); tidak menulis data.
+- `php tools/uji_jadwal.php` — uji regresi jadwal, peringatan tingkat hari, filter lewati, dan keluaran `.ics` (UID, lipatan baris, filter hari/lewati); tidak memerlukan MySQL dan tidak menulis data.
 - Aksi yang menimpa data meminta konfirmasi ketik `RESET`/`RESTORE`; tambahkan `--ya` untuk otomatisasi. Bila impor ke database hidup gagal, backup otomatis dipulihkan. Semua aksi dicatat di `backups/riwayat.log`.
 - `CREATE DATABASE`/`USE`/`DROP DATABASE` dari berkas SQL dibuang sebelum impor, sehingga tidak ada impor yang “nyasar” ke database lain. Folder `backups/` diberi `.htaccess` penolak akses (berlaku di Apache/XAMPP).
 - Server PHP bawaan (`php -S`) mengabaikan `.htaccess`, sehingga berkas backup bisa diunduh lewat HTTP. Untuk lingkungan seperti itu, jalankan dengan `BACKUP_DIR` di luar webroot, mis. `BACKUP_DIR="$TEMP/dolanjogja-backup" php tools/db_kelola.php backup`.
