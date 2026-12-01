@@ -79,8 +79,9 @@ $durasi_bawaan = susun_jadwal_hari(array(
     item_uji(30, $dekat[0], $dekat[1], "Durasi kustom", 0),
     item_uji(31, $dekat[0], $dekat[1], "Tutup siang", 60, "08.00-12.00"),
 ), 480);
-cek("durasi isian: pulang pos 1 memakai isian pengguna", $durasi_kustom["item"][0]["pulang"] === 780,
-    "pulang=" . $durasi_kustom["item"][0]["pulang"]);
+cek("durasi isian: pulang pos 1 memakai isian pengguna",
+    $durasi_kustom["item"][0]["pulang"] === 780 && $durasi_bawaan["item"][0]["pulang"] === 600,
+    "kustom=" . $durasi_kustom["item"][0]["pulang"] . " bawaan=" . $durasi_bawaan["item"][0]["pulang"]);
 cek("durasi isian menggeser jam tiba pos berikutnya",
     $durasi_kustom["item"][1]["tiba"] === 780 && $durasi_bawaan["item"][1]["tiba"] === 570,
     "kustom=" . $durasi_kustom["item"][1]["tiba"] . " bawaan=" . $durasi_bawaan["item"][1]["tiba"]);
@@ -88,11 +89,16 @@ cek("durasi isian memicu peringatan jam buka", ada_catatan($durasi_kustom["item"
     json_encode($durasi_kustom["item"][1]["catatan"]));
 cek("tanpa durasi isian: rentang kategori tidak memicu peringatan", count($durasi_bawaan["item"][1]["catatan"]) === 0,
     json_encode($durasi_bawaan["item"][1]["catatan"]));
-/* Peringatan panel peta memakai kueri helper ini, jadi kolom durasi tidak boleh hilang lagi. */
-$sumber_jadwal = file_get_contents(__DIR__ . "/../includes/rencana_jadwal.php");
-preg_match('/function peringatan_jam_buka_rute.*?SELECT (.*?) FROM/s', $sumber_jadwal, $kolom_helper);
-cek("peringatan peta: kueri memilih durasi isian pengguna",
-    strpos($kolom_helper[1] ?? "", "w.durasi_menit") !== false, json_encode($kolom_helper[1] ?? ""));
+/* Dua kueri ini menyuplai jam tiba di panel peta dan peringatan jam buka. Kolom durasi isian
+   pengguna tidak boleh hilang, kalau tidak keduanya diam-diam kembali ke rentang kategori. */
+foreach (array(
+    "peringatan peta" => array("../includes/rencana_jadwal.php", '/function peringatan_jam_buka_rute.*?SELECT (.*?) FROM/s'),
+    "panel peta" => array("../peta.php", '/\$st_r = mysqli_prepare\(.*?SELECT (.*?) FROM/s'),
+) as $nama_cek => $kueri) {
+    preg_match($kueri[1], file_get_contents(__DIR__ . "/" . $kueri[0]), $kolom);
+    cek($nama_cek . ": kueri memilih durasi isian pengguna",
+        strpos($kolom[1] ?? "", "w.durasi_menit") !== false, json_encode($kolom[1] ?? ""));
+}
 
 /* ---------- Saring perjalanan (dipakai Mode Perjalanan dan .ics) ---------- */
 $blok = array("item" => $dua);
