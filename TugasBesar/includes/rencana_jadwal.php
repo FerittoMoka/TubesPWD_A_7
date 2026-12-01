@@ -547,6 +547,58 @@ function muat_rencana_pengguna($conn, $uid, $hitung_jadwal = true) {
     );
 }
 
+/* Peringatan jam buka/hari tutup per destinasi untuk panel rute di peta.
+   Hanya destinasi berkoordinat, dikelompokkan per hari seperti urutan rute di peta, dan memakai
+   susun_jadwal_hari() yang sama dengan halaman Rencana. Hasil: id destinasi => daftar teks.
+   Dipanggil dari peta_peringatan.php saat panel rute dibuka, bukan saat halaman peta dimuat. */
+function peringatan_jam_buka_rute($conn, $uid) {
+    $st = @mysqli_prepare($conn, "SELECT d.id, d.nama, d.latitude, d.longitude, d.jam_buka, d.hari_tutup, w.hari_ke, c.nama AS kategori
+        FROM wishlists w
+        JOIN destinations d ON d.id = w.destination_id
+        JOIN categories c ON c.id = d.category_id
+        WHERE w.user_id = ? AND d.latitude IS NOT NULL AND d.longitude IS NOT NULL
+        ORDER BY w.hari_ke ASC, w.urutan ASC, w.id ASC");
+    if (!$st) { return array(); }
+    mysqli_stmt_bind_param($st, "i", $uid);
+    mysqli_stmt_execute($st);
+    $rows = mysqli_fetch_all(mysqli_stmt_get_result($st), MYSQLI_ASSOC);
+    mysqli_stmt_close($st);
+    if (count($rows) === 0) { return array(); }
+
+    $jam_mulai_hari = ambil_jam_mulai_hari($conn, $uid);
+    $tanggal_mulai = ambil_tanggal_mulai($conn, $uid);
+    $asal = ambil_asal_rencana($conn, $uid);
+
+    $per_hari = array();
+    foreach ($rows as $r) {
+        $h = (int) $r["hari_ke"] > 0 ? (int) $r["hari_ke"] : 1;
+        $per_hari[$h][] = $r;
+    }
+
+    $peringatan = array();
+    foreach ($per_hari as $h => $daftar) {
+        $item = array();
+        foreach ($daftar as $r) {
+            /* Item sengaja tanpa durasi_menit: peta memakai rentang durasi kategori, bukan isian pengguna. */
+            $item[] = array(
+                "id" => (int) $r["id"], "nama" => $r["nama"], "kategori" => $r["kategori"],
+                "jam_buka" => $r["jam_buka"], "hari_tutup" => $r["hari_tutup"],
+                "latitude" => (float) $r["latitude"], "longitude" => (float) $r["longitude"],
+            );
+        }
+        $mulai = jam_ke_menit($jam_mulai_hari[$h] ?? "08:00");
+        if ($mulai === null) { $mulai = 8 * 60; }
+        $jadwal = susun_jadwal_hari($item, $mulai, $tanggal_mulai !== "" ? info_hari($tanggal_mulai, $h) : null,
+            $conn, $asal);
+        foreach ($daftar as $pos => $r) {
+            $teks = array();
+            foreach ($jadwal["item"][$pos]["catatan"] as $c) { $teks[] = $c[1]; }
+            if (count($teks) > 0) { $peringatan[(int) $r["id"]] = $teks; }
+        }
+    }
+    return $peringatan;
+}
+
 /* ---------- Optimasi urutan rute satu hari ---------- */
 
 /* Biaya satu urutan indeks pada matriks jarak. */

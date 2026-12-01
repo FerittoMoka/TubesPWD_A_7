@@ -96,32 +96,22 @@ if (sudah_login()) {
         mysqli_stmt_close($st_r);
     }
 
-    /* Peringatan jam buka memakai jadwal yang sama dengan halaman Rencana.
-       Disusun dari $rute_user supaya urutan dan indeksnya persis sama dengan rute di peta. */
+    /* Jam mulai per hari untuk panel segmen. Peringatan jam buka tidak dihitung di sini:
+       peta_peringatan.php baru menghitungnya saat panel rute dibuka, jadi halaman peta tidak
+       membayar lookup rute untuk panel yang masih tersembunyi. */
     if (count($rute_user) > 0) {
         pastikan_rencana_hari($conn);
         $jam_mulai_hari = ambil_jam_mulai_hari($conn, $uid);
-        $tanggal_mulai = ambil_tanggal_mulai($conn, $uid);
-        /* Titik awal tersimpan dipakai peringatan dan panel segmen, sama dengan halaman Rencana. */
+        /* Titik awal tersimpan dipakai panel segmen, sama dengan halaman Rencana. */
         $asal_tersimpan = ambil_asal_rencana($conn, $uid);
         $indeks_hari = array();
         foreach ($rute_user as $i_r => $r_r) {
             $indeks_hari[$r_r["hari"] > 0 ? $r_r["hari"] : 1][] = $i_r;
         }
-        foreach ($indeks_hari as $h_r => $daftar_i) {
-            $item_hari = array();
-            foreach ($daftar_i as $i_r) {
-                $item_hari[] = $rute_user[$i_r] + array("latitude" => $rute_user[$i_r]["lat"], "longitude" => $rute_user[$i_r]["lng"]);
-            }
+        foreach (array_keys($indeks_hari) as $h_r) {
             $mulai_r = jam_ke_menit($jam_mulai_hari[$h_r] ?? "08:00");
             if ($mulai_r === null) { $mulai_r = 8 * 60; }
             $jam_mulai_peta[$h_r] = $mulai_r;
-            $jadwal_r = susun_jadwal_hari($item_hari, $mulai_r, $tanggal_mulai !== "" ? info_hari($tanggal_mulai, $h_r) : null, $conn, $asal_tersimpan);
-            foreach ($daftar_i as $pos_r => $i_r) {
-                $teks_r = array();
-                foreach ($jadwal_r["item"][$pos_r]["catatan"] as $c_r) { $teks_r[] = $c_r[1]; }
-                if (count($teks_r) > 0) { $rute_user[$i_r]["peringatan"] = $teks_r; }
-            }
         }
     }
 
@@ -214,6 +204,7 @@ require_once __DIR__ . "/includes/header.php";
     var login = <?php echo sudah_login() ? "true" : "false"; ?>;
     var csrfToken = <?php echo json_encode($csrf_peta, JSON_UNESCAPED_UNICODE); ?>;
     var endpointRencana = <?php echo json_encode(BASE_URL . "user/toggle_rencana.php", JSON_UNESCAPED_UNICODE); ?>;
+    var endpointPeringatan = <?php echo json_encode(BASE_URL . "peta_peringatan.php", JSON_UNESCAPED_UNICODE); ?>;
     var fokusId = <?php echo (int) $fokus; ?>;
     var ruteAktif = <?php echo ($rute_awal && count($rute_user) > 0) ? "true" : "false"; ?>;
     var asalAwal = <?php echo json_encode($asal_tersimpan, JSON_UNESCAPED_UNICODE); ?>;
@@ -739,6 +730,27 @@ require_once __DIR__ . "/includes/header.php";
         });
     }
 
+    /* Peringatan jam buka dihitung server sekali, hanya setelah panel rute benar-benar dibuka. */
+    var peringatanSiap = false;
+    var peringatanDiminta = false;
+    function muatPeringatanRute() {
+        if (peringatanSiap || peringatanDiminta || !endpointPeringatan || ruteUser.length === 0) { return; }
+        peringatanDiminta = true;
+        fetch(endpointPeringatan, { credentials: "same-origin", headers: { "Accept": "application/json" } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) {
+                peringatanDiminta = false;
+                if (!j || !j.peringatan) { return; }
+                peringatanSiap = true;
+                ruteUser.forEach(function (it) {
+                    var teks = j.peringatan[String(it.id)];
+                    if (teks && teks.length > 0) { it.peringatan = teks; }
+                });
+                perbaruiSegmen();
+            })
+            .catch(function () { peringatanDiminta = false; });
+    }
+
     /* Rute mengikuti jalan lewat OSRM (OpenStreetMap), dipisah per hari. */
     function renderRute() {
         var nomor = ++permintaanRute;
@@ -759,6 +771,7 @@ require_once __DIR__ . "/includes/header.php";
         }
 
         if (alatRute) { alatRute.hidden = false; }
+        muatPeringatanRute();
         perbaruiHari();
         simpanHariUrl();
         render(true);
