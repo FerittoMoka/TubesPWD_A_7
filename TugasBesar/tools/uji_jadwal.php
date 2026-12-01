@@ -68,6 +68,32 @@ for ($i = 0; $i < 6; $i++) {
 $perjalanan = susun_jadwal_hari($jauh_bolak, 480);
 cek("total perjalanan panjang diberi peringatan", ada_catatan($perjalanan["catatan_hari"], "Total perjalanan"), json_encode($perjalanan["catatan_hari"]));
 
+/* ---------- Durasi isian pengguna (wishlists.durasi_menit) ---------- */
+/* Kategori "Budaya" = 90-120 menit. Isian pengguna menggantikan rentang itu, termasuk saat
+   menentukan jam tiba pos berikutnya dan peringatan jam buka. */
+$durasi_kustom = susun_jadwal_hari(array(
+    item_uji(30, $dekat[0], $dekat[1], "Durasi kustom", 300),
+    item_uji(31, $dekat[0], $dekat[1], "Tutup siang", 60, "08.00-12.00"),
+), 480);
+$durasi_bawaan = susun_jadwal_hari(array(
+    item_uji(30, $dekat[0], $dekat[1], "Durasi kustom", 0),
+    item_uji(31, $dekat[0], $dekat[1], "Tutup siang", 60, "08.00-12.00"),
+), 480);
+cek("durasi isian: pulang pos 1 memakai isian pengguna", $durasi_kustom["item"][0]["pulang"] === 780,
+    "pulang=" . $durasi_kustom["item"][0]["pulang"]);
+cek("durasi isian menggeser jam tiba pos berikutnya",
+    $durasi_kustom["item"][1]["tiba"] === 780 && $durasi_bawaan["item"][1]["tiba"] === 570,
+    "kustom=" . $durasi_kustom["item"][1]["tiba"] . " bawaan=" . $durasi_bawaan["item"][1]["tiba"]);
+cek("durasi isian memicu peringatan jam buka", ada_catatan($durasi_kustom["item"][1]["catatan"], "di luar jam buka"),
+    json_encode($durasi_kustom["item"][1]["catatan"]));
+cek("tanpa durasi isian: rentang kategori tidak memicu peringatan", count($durasi_bawaan["item"][1]["catatan"]) === 0,
+    json_encode($durasi_bawaan["item"][1]["catatan"]));
+/* Peringatan panel peta memakai kueri helper ini, jadi kolom durasi tidak boleh hilang lagi. */
+$sumber_jadwal = file_get_contents(__DIR__ . "/../includes/rencana_jadwal.php");
+preg_match('/function peringatan_jam_buka_rute.*?SELECT (.*?) FROM/s', $sumber_jadwal, $kolom_helper);
+cek("peringatan peta: kueri memilih durasi isian pengguna",
+    strpos($kolom_helper[1] ?? "", "w.durasi_menit") !== false, json_encode($kolom_helper[1] ?? ""));
+
 /* ---------- Saring perjalanan (dipakai Mode Perjalanan dan .ics) ---------- */
 $blok = array("item" => $dua);
 $saring = saring_jadwal_hari(null, $blok, $jad, array(1));
