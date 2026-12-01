@@ -85,6 +85,11 @@ cek("lewati: id tidak valid/duplikat dibuang", id_lewati_dari_teks("3, 3, 0, -2,
 $placeholder = susun_jadwal_hari(array(), 480, null, null);
 $saring_placeholder = saring_jadwal_hari(null, $blok, $placeholder, array());
 cek("saring: jadwal placeholder diisi ulang", count($saring_placeholder["jadwal"]["item"]) === 2);
+/* Mode Perjalanan memuat metadata saja lalu menghitung satu hari; hasilnya harus sama. */
+cek("saring: jadwal placeholder sama dengan pemuatan penuh", $saring_placeholder["jadwal"] == $jad);
+$saring_malas = saring_jadwal_hari(null, $blok, $saring_placeholder["jadwal"], array(1));
+cek("saring: lewati dari jadwal malas sama dengan pemuatan penuh",
+    $saring_malas["jadwal"] == saring_jadwal_hari(null, $blok, $jad, array(1))["jadwal"]);
 
 /* ---------- Ekspor .ics ---------- */
 $ics_items = array(

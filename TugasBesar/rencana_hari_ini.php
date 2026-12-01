@@ -49,7 +49,9 @@ if (!bagi_sudah_terbuka($baris)) {
 /* ---------- Data rencana ---------- */
 catat_akses_bagi($conn, $token);
 
-$data = muat_rencana_pengguna($conn, (int) $baris["user_id"]);
+/* Muat malas: hanya metadata tiap hari (tanggal, jam mulai, titik awal) tanpa lookup rute,
+   karena halaman ini menampilkan satu hari saja. Jadwal hari terpilih dihitung di bawah. */
+$data = muat_rencana_pengguna($conn, (int) $baris["user_id"], false);
 $tampil_biaya = (int) $baris["tanpa_biaya"] === 0;
 $hari_tersedia = array_keys($data["hari"]);
 
@@ -122,8 +124,13 @@ if ($mulai_sekarang) {
 }
 
 /* Sisa hari dihitung ulang memakai fungsi jadwal yang sama dengan halaman Rencana.
-   $jad_lama menyimpan jadwal penuh untuk baris yang dilewati (jamnya tidak dihitung ulang). */
+   $jad_lama menyimpan jadwal penuh untuk baris yang dilewati (jamnya tidak dihitung ulang).
+   Jadwal penuh itu baru diperlukan saat ada yang dilewati, jadi hanya dihitung sekali di sini. */
 $jad_lama = $jad;
+if (count($lewati) > 0 && count($jad["item"]) !== count($blok["item"])) {
+    $jad_lama = saring_jadwal_hari($conn, $blok, $jad)["jadwal"];
+    $jad = $jad_lama;
+}
 $saring = saring_jadwal_hari($conn, $blok, $jad, $lewati, $mulai_hitung);
 $jad = $saring["jadwal"];
 $item_aktif = $saring["item_aktif"];
