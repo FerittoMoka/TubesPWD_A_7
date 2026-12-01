@@ -44,7 +44,7 @@ $riwayat = isset($_SESSION["rute_permintaan"]) && is_array($_SESSION["rute_permi
 $riwayat = array_values(array_filter($riwayat, function ($t) use ($kini) { return (int) $t > $kini - 300; }));
 if (count($riwayat) >= 120) {
     http_response_code(429);
-    header("Retry-After: 60");
+    header("Retry-After: 300");
     echo json_encode(array("error" => "terlalu banyak permintaan rute, coba lagi sebentar"));
     exit;
 }

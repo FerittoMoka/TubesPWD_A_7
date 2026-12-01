@@ -26,12 +26,22 @@ self.addEventListener("install", function (event) {
 self.addEventListener("activate", function (event) {
     event.waitUntil(
         caches.keys().then(function (kunci) {
-            return Promise.all(kunci.map(function (k) {
-                return k === CACHE ? null : caches.delete(k);
-            }));
+            return Promise.all(kunci.filter(function (k) {
+                return k.indexOf("dolan-jogja-") === 0 && k !== CACHE;
+            })
+                .map(function (k) { return caches.delete(k); }));
         }).then(function () { return self.clients.claim(); })
     );
 });
+
+/* Simpan salinan respons tanpa menahan respons ke pengguna. */
+function simpan(event, request, res) {
+    if (!res || !res.ok) { return; }
+    var salinan = res.clone();
+    event.waitUntil(caches.open(CACHE).then(function (cache) {
+        return cache.put(request, salinan);
+    }).catch(function () {}));
+}
 
 self.addEventListener("fetch", function (event) {
     var request = event.request;
@@ -44,10 +54,7 @@ self.addEventListener("fetch", function (event) {
     if (request.mode === "navigate" && url.pathname.indexOf("rencana_hari_ini.php") !== -1) {
         event.respondWith(
             fetch(request).then(function (res) {
-                if (res && res.ok) {
-                    var salinan = res.clone();
-                    caches.open(CACHE).then(function (cache) { cache.put(request, salinan); });
-                }
+                simpan(event, request, res);
                 return res;
             }).catch(function () {
                 return caches.match(request).then(function (hit) {
@@ -65,10 +72,7 @@ self.addEventListener("fetch", function (event) {
         event.respondWith(
             caches.match(request).then(function (hit) {
                 var jaringan = fetch(request).then(function (res) {
-                    if (res && res.ok) {
-                        var salinan = res.clone();
-                        caches.open(CACHE).then(function (cache) { cache.put(request, salinan); });
-                    }
+                    simpan(event, request, res);
                     return res;
                 }).catch(function () { return hit || new Response("", { status: 504 }); });
                 return hit || jaringan;

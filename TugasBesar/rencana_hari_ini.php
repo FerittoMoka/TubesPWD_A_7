@@ -108,12 +108,7 @@ $jad = $data["jadwal"][$hari_pilih];
 
 /* Destinasi yang dilewati dari ?lewati=ID,ID (id destinasi) dan hitung ulang dari waktu sekarang
    lewat ?mulai=now. Keduanya hanya memengaruhi tampilan; isi rencana di database tidak diubah. */
-$lewati = array();
-foreach (explode(",", (string) ($_GET["lewati"] ?? "")) as $v) {
-    $v = (int) trim($v);
-    if ($v > 0 && !in_array($v, $lewati, true)) { $lewati[] = $v; }
-}
-sort($lewati);
+$lewati = id_lewati_dari_teks($_GET["lewati"] ?? "");
 
 $mulai_sekarang = (string) ($_GET["mulai"] ?? "") === "now";
 $mulai_hitung = null;

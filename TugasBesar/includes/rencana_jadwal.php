@@ -422,7 +422,6 @@ function susun_jadwal_hari($items, $mulai, $hari = null, $conn = null, $asal = n
    pengguna berpindah hari. $mulai opsional untuk menghitung ulang dari waktu sekarang.
    Mengembalikan jadwal, peta pos -> item jadwal, daftar item/pos aktif, dan pos yang dilewati. */
 function saring_jadwal_hari($conn, $blok, $jad, $lewati = array(), $mulai = null) {
-    $lewati = array_map("intval", (array) $lewati);
     $item_aktif = array();
     $pos_aktif = array();
     $pos_dilewati = array();
@@ -452,6 +451,18 @@ function saring_jadwal_hari($conn, $blok, $jad, $lewati = array(), $mulai = null
         "pos_aktif" => $pos_aktif,
         "dilewati" => $pos_dilewati,
     );
+}
+
+/* Baca daftar id destinasi yang dilewati dari query string (?lewati=3,7).
+   Nilai tidak valid/duplikat dibuang dan hasilnya diurutkan agar URL stabil. */
+function id_lewati_dari_teks($teks) {
+    $id = array();
+    foreach (explode(",", (string) $teks) as $v) {
+        $v = (int) trim($v);
+        if ($v > 0 && !in_array($v, $id, true)) { $id[] = $v; }
+    }
+    sort($id);
+    return $id;
 }
 
 /* ---------- Format harga dan data rencana bersama ---------- */

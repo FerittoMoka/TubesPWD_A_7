@@ -81,6 +81,7 @@ $geser = saring_jadwal_hari(null, $blok, $jad, array(), 600);
 cek("saring: mulai dari sekarang menggeser jadwal", $geser["jadwal"]["mulai"] === 600 && $geser["jadwal"]["selesai"] === 810,
     "mulai=" . $geser["jadwal"]["mulai"] . " selesai=" . $geser["jadwal"]["selesai"]);
 cek("saring: tanpa filter mempertahankan jumlah item", count($geser["item_aktif"]) === 2);
+cek("lewati: id tidak valid/duplikat dibuang", id_lewati_dari_teks("3, 3, 0, -2, 7") === array(3, 7));
 
 /* ---------- Ekspor .ics ---------- */
 $ics_items = array(
@@ -113,6 +114,13 @@ $tanpa = buat_ics_rencana($data, array(1));
 cek("ics: filter lewati menyisakan 1 kunjungan", substr_count($tanpa, "BEGIN:VEVENT") === 1,
     "vevent=" . substr_count($tanpa, "BEGIN:VEVENT"));
 cek("ics: filter lewati membuang destinasi", strpos($tanpa, "Prambanan") === false);
+
+$tiga = array($ics_items[0], $ics_items[1], item_uji(3, $dekat[0], $dekat[1], "Malioboro", 60));
+$data_tiga = $data;
+$data_tiga["hari"][1]["item"] = $tiga;
+$data_tiga["jadwal"][1] = susun_jadwal_hari($tiga, 480, info_hari("2026-12-05", 1));
+$ics_tiga = buat_ics_rencana($data_tiga, array(1));
+cek("ics: leg memakai destinasi aktif sebelumnya", strpos($ics_tiga, "Rute: Keraton ke Malioboro") !== false);
 
 $hari_lain = buat_ics_rencana($data, array(), 2);
 cek("ics: filter hari lain tidak menghasilkan event", substr_count($hari_lain, "BEGIN:VEVENT") === 0);

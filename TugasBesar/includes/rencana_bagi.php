@@ -414,7 +414,6 @@ function buat_ics_rencana($data, $lewati = array(), $hari = 0, $conn = null) {
             $item_tampil = $saring["item_aktif"];
         }
         foreach ($item_tampil as $i => $r) {
-            if (!isset($jad["item"][$i])) { continue; }
             $j = $jad["item"][$i];
 
             /* Blok perjalanan menuju destinasi ini, memakai waktu tempuh dan jarak yang sama
@@ -422,7 +421,7 @@ function buat_ics_rencana($data, $lewati = array(), $hari = 0, $conn = null) {
                menit_jalan = 0 dan blok ini tidak dibuat. */
             if ($j["menit_jalan"] > 0) {
                 /* Leg pertama selalu berasal dari titik awal; leg lain dari destinasi sebelumnya. */
-                $dari = $i > 0 ? $blok["item"][$i - 1]["nama"] : $jad["asal"]["nama"];
+                $dari = $i > 0 ? $item_tampil[$i - 1]["nama"] : $jad["asal"]["nama"];
                 $ket_jalan = "Rute: " . $dari . " ke " . $r["nama"]
                     . "\nWaktu tempuh: " . (int) $j["menit_jalan"] . " menit"
                     . "\nJarak: " . number_format($j["km"], 1, ",", ".") . " km"
@@ -482,6 +481,9 @@ function buat_ics_rencana($data, $lewati = array(), $hari = 0, $conn = null) {
 
 /* $langganan = true: berkas ditampilkan sebagai langganan kalender, bukan unduhan sekali. */
 function kirim_ics_rencana($data, $langganan = false, $lewati = array(), $hari = 0, $conn = null) {
+    $isi = buat_ics_rencana($data, $lewati, $hari, $conn);
+    if (strpos($isi, "BEGIN:VEVENT") === false) { return false; }
+
     $nama = "rencana-dolan";
     if ($data["tanggal_mulai"] !== "") { $nama .= "-" . str_replace("-", "", $data["tanggal_mulai"]); }
     $nama .= ".ics";
@@ -498,5 +500,6 @@ function kirim_ics_rencana($data, $langganan = false, $lewati = array(), $hari =
     header("X-Content-Type-Options: nosniff");
     header("X-Robots-Tag: noindex, nofollow");
     header("Referrer-Policy: no-referrer");
-    echo buat_ics_rencana($data, $lewati, $hari, $conn);
+    echo $isi;
+    return true;
 }
