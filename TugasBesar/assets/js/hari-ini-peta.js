@@ -27,7 +27,7 @@
 
     /* Pos yang disorot "berikutnya" oleh daftar di halaman ini. */
     function titikBerikut() {
-        var el = document.querySelector(".hari-ini-pos.berikutnya");
+        var el = document.querySelector(".hari-ini-pos.berikutnya:not(.dilewati)");
         if (!el) { return null; }
         var pos = parseInt(el.getAttribute("data-pos"), 10);
         for (var i = 0; i < titikHari.length; i++) {

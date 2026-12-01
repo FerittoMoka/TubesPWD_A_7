@@ -106,6 +106,47 @@ if (in_array($hari_diminta, $hari_tersedia, true)) {
 $blok = $data["hari"][$hari_pilih];
 $jad = $data["jadwal"][$hari_pilih];
 $jumlah_pos = count($blok["item"]);
+
+/* Destinasi yang dilewati (1-based) dari ?lewati=2,4. Hanya memengaruhi tampilan:
+   isi rencana di database tidak diubah. */
+$lewati = array();
+foreach (explode(",", (string) ($_GET["lewati"] ?? "")) as $v) {
+    $v = (int) trim($v);
+    if ($v >= 1 && $v <= $jumlah_pos && !in_array($v, $lewati, true)) { $lewati[] = $v; }
+}
+sort($lewati);
+
+/* Sisa hari dihitung ulang dari destinasi yang tidak dilewati memakai fungsi jadwal yang sama
+   dengan halaman Rencana, supaya jam tiba/selesai, jarak, dan peringatan tetap konsisten. */
+$jad_asal = $jad;
+$jadwal_per_pos = array();
+foreach ($jad_asal["item"] as $i => $jp) { $jadwal_per_pos[$i + 1] = $jp; }
+$item_aktif = array();
+$pos_aktif = array();
+foreach ($blok["item"] as $i => $r) {
+    if (in_array($i + 1, $lewati, true)) { continue; }
+    $item_aktif[] = $r;
+    $pos_aktif[] = $i + 1;
+}
+if (count($lewati) > 0) {
+    $info_hari = $jad_asal["tanggal"] !== null
+        ? array("tgl" => $jad_asal["tanggal"], "pekan" => $jad_asal["pekan"]) : null;
+    $jad = susun_jadwal_hari($item_aktif, $jad_asal["mulai"], $info_hari, $conn, $data["asal"]);
+    $jadwal_per_pos = array();
+    foreach ($item_aktif as $k => $r) {
+        if (isset($jad["item"][$k])) { $jadwal_per_pos[$pos_aktif[$k]] = $jad["item"][$k]; }
+    }
+}
+$jumlah_aktif = count($item_aktif);
+$pos_pertama_aktif = count($pos_aktif) > 0 ? $pos_aktif[0] : 0;
+
+/* URL halaman ini dengan daftar destinasi yang dilewati, dipakai tautan Lewati/Batalkan. */
+function url_mode_lewati($token, $hari, $lewati) {
+    $url = url_rencana_hari_ini($token, $hari);
+    $lewati = array_values(array_unique(array_map("intval", $lewati)));
+    sort($lewati);
+    return count($lewati) > 0 ? $url . "&lewati=" . implode(",", $lewati) : $url;
+}
 $label_tanggal = $jad["tanggal"] !== null
     ? label_hari_pekan($jad["pekan"]) . ", " . tanggal_ringkas($jad["tanggal"])
     : "Tanggal belum diisi";
@@ -123,6 +164,7 @@ if (!empty($data["asal"])) {
     );
 }
 foreach ($blok["item"] as $i_p => $r_p) {
+    if (in_array($i_p + 1, $lewati, true)) { continue; }
     if ($r_p["latitude"] === null || $r_p["longitude"] === null) { continue; }
     $titik_hari[] = array(
         "pos"  => $i_p + 1,
@@ -146,9 +188,13 @@ $tampil_peta = count($titik_hari) > 0;
                 <?php echo e(menit_ke_jam($jad["mulai"])); ?>&ndash;<?php echo e(menit_ke_jam($jad["selesai"])); ?> &middot;
                 &plusmn; <?php echo e(number_format($jad["km"], 1, ",", ".")); ?> km
                 <?php if (!empty($jad["asal"])) { ?>&middot; dari <?php echo e($jad["asal"]["nama"]); ?><?php } ?> &middot;
-                <?php echo $jumlah_pos; ?> destinasi
+                <?php echo $jumlah_aktif; ?> destinasi
+                <?php if (count($lewati) > 0) { ?>&middot; <?php echo count($lewati); ?> dilewati<?php } ?>
             </p>
             <?php if ($catatan_tanggal !== "") { ?><p class="kecil jadwal-catatan peringatan"><?php echo e($catatan_tanggal); ?></p><?php } ?>
+            <?php if (count($lewati) > 0) { ?>
+                <p class="kecil"><?php echo $jumlah_aktif === 0 ? "Semua destinasi dilewati." : "Jam dan jarak di bawah sudah dihitung ulang tanpa destinasi yang dilewati."; ?> <a href="<?php echo e(url_mode_lewati($token, $hari_pilih, array())); ?>">Tampilkan semua</a></p>
+            <?php } ?>
         </div>
 
         <?php if (count($hari_tersedia) > 1) { ?>
@@ -178,40 +224,53 @@ $tampil_peta = count($titik_hari) > 0;
 
         <div class="panel hari-ini">
             <div class="hari-ini-atas">
-                <p class="kecil" id="hari-ini-status">0 dari <?php echo $jumlah_pos; ?> destinasi sudah dikunjungi.</p>
+                <p class="kecil" id="hari-ini-status">0 dari <?php echo $jumlah_aktif; ?> destinasi sudah dikunjungi.</p>
                 <div class="hari-ini-bar"><span id="hari-ini-bar" style="width:0%"></span></div>
             </div>
 
             <div class="hari-ini-daftar" id="hari-ini-daftar" data-token="<?php echo e(substr($token, 0, 8) . "-" . $hari_pilih); ?>">
                 <?php foreach ($blok["item"] as $i => $r) {
-                    $jp = $jad["item"][$i];
+                    $pos = $i + 1;
+                    $dilewati = in_array($pos, $lewati, true);
+                    /* Baris yang dilewati tetap tampil dengan jam lama agar posnya tidak hilang. */
+                    $jp = $dilewati ? $jad_asal["item"][$i] : $jadwal_per_pos[$pos];
                     $koordinat = ($r["latitude"] !== null && $r["longitude"] !== null)
                         ? (float) $r["latitude"] . "," . (float) $r["longitude"] : "";
                     $tautan_maps = $koordinat !== ""
                         ? "https://www.google.com/maps/dir/?api=1&destination=" . rawurlencode($koordinat)
                         : "https://www.google.com/maps/search/?api=1&query=" . rawurlencode($r["nama"] . " " . $r["lokasi"]);
                 ?>
-                <div class="hari-ini-pos" data-pos="<?php echo $i + 1; ?>">
+                <div class="hari-ini-pos<?php echo $dilewati ? " dilewati" : ""; ?>" data-pos="<?php echo $pos; ?>"<?php echo $dilewati ? ' data-lewati="1"' : ""; ?>>
                     <div class="hari-ini-jam">
                         <strong><?php echo e(menit_ke_jam($jp["tiba"])); ?></strong>
-                        <span class="kecil">tiba</span>
+                        <span class="kecil"><?php echo $dilewati ? "dilewati" : "tiba"; ?></span>
                     </div>
                     <div class="hari-ini-isi">
-                        <h3><span class="hari-ini-nomor"><?php echo $i + 1; ?></span> <?php echo e($r["nama"]); ?></h3>
-                        <p class="kecil"><?php echo e($r["lokasi"]); ?> &middot; <?php echo e(menit_ke_jam($jp["tiba"])); ?>&ndash;<?php echo e(menit_ke_jam($jp["pulang"])); ?><?php if ($jp["km"] > 0) { ?> &middot; <?php echo e(number_format($jp["km"], 1, ",", ".")); ?> km <?php echo ($i === 0 && !empty($jad["asal"])) ? "dari titik awal" : "dari pos sebelumnya"; ?><?php } ?></p>
-                        <?php foreach ($jp["catatan"] as $c) { ?>
-                            <p class="jadwal-catatan <?php echo e($c[0]); ?>"><?php echo e($c[1]); ?></p>
+                        <h3><span class="hari-ini-nomor"><?php echo $pos; ?></span> <?php echo e($r["nama"]); ?></h3>
+                        <p class="kecil"><?php echo e($r["lokasi"]); ?> &middot; <?php echo e(menit_ke_jam($jp["tiba"])); ?>&ndash;<?php echo e(menit_ke_jam($jp["pulang"])); ?><?php if ($jp["km"] > 0) { ?> &middot; <?php echo e(number_format($jp["km"], 1, ",", ".")); ?> km <?php echo ($pos === $pos_pertama_aktif && !empty($jad["asal"])) ? "dari titik awal" : "dari pos sebelumnya"; ?><?php } ?></p>
+                        <?php if ($dilewati) { ?>
+                            <p class="kecil">Dilewati &mdash; jam di atas jam lama dan tidak dihitung di sisa hari.</p>
                         <?php } ?>
+                        <?php if (!$dilewati) { foreach ($jp["catatan"] as $c) { ?>
+                            <p class="jadwal-catatan <?php echo e($c[0]); ?>"><?php echo e($c[1]); ?></p>
+                        <?php } } ?>
                         <?php if ($tampil_biaya) { ?>
                             <p class="kecil">Tiket: <strong><?php echo e(rencana_harga($r["_min"], $r["_maks"])); ?></strong> /orang</p>
                         <?php } ?>
                         <div class="hari-ini-aksi">
-                            <label class="hari-ini-cek">
-                                <input type="checkbox" data-pos="<?php echo $i + 1; ?>" />
-                                <span>Sudah sampai</span>
-                            </label>
+                            <?php if (!$dilewati) { ?>
+                                <label class="hari-ini-cek">
+                                    <input type="checkbox" data-pos="<?php echo $pos; ?>" />
+                                    <span>Sudah sampai</span>
+                                </label>
+                            <?php } ?>
                             <a href="<?php echo BASE_URL; ?>destinasi/detail.php?id=<?php echo (int) $r["did"]; ?>">Detail</a>
-                            <a href="<?php echo e($tautan_maps); ?>" target="_blank" rel="noopener">Rute</a>
+                            <?php if ($dilewati) { ?>
+                                <a href="<?php echo e(url_mode_lewati($token, $hari_pilih, array_diff($lewati, array($pos)))); ?>">Batalkan lewati</a>
+                            <?php } else { ?>
+                                <a href="<?php echo e($tautan_maps); ?>" target="_blank" rel="noopener">Rute</a>
+                                <a href="<?php echo e(url_mode_lewati($token, $hari_pilih, array_merge($lewati, array($pos)))); ?>" class="hari-ini-lewati">Lewati</a>
+                            <?php } ?>
                         </div>
                     </div>
                 </div>
@@ -247,6 +306,7 @@ if (window.gambarHariIniPeta) {
     var kunci = "dolan-hari-ini-" + daftar.getAttribute("data-token");
     var kotak = daftar.querySelectorAll("input[type=checkbox][data-pos]");
     var posEl = daftar.querySelectorAll(".hari-ini-pos");
+    var posAktif = daftar.querySelectorAll(".hari-ini-pos:not(.dilewati)");
     var status = document.getElementById("hari-ini-status");
     var bar = document.getElementById("hari-ini-bar");
 
@@ -267,22 +327,22 @@ if (window.gambarHariIniPeta) {
             var sudah = selesai.indexOf(pos) !== -1;
             el.classList.toggle("selesai", sudah);
             el.classList.remove("berikutnya");
-            if (sudah) { jumlah++; }
+            if (sudah && !el.classList.contains("dilewati")) { jumlah++; }
         });
         Array.prototype.forEach.call(kotak, function (cb) {
             cb.checked = selesai.indexOf(cb.getAttribute("data-pos")) !== -1;
         });
-        /* Pos pertama yang belum ditandai disorot sebagai tujuan berikutnya. */
-        for (var i = 0; i < posEl.length; i++) {
-            if (selesai.indexOf(posEl[i].getAttribute("data-pos")) === -1) {
-                posEl[i].classList.add("berikutnya");
+        /* Pos pertama yang belum ditandai dan tidak dilewati disorot sebagai tujuan berikutnya. */
+        for (var i = 0; i < posAktif.length; i++) {
+            if (selesai.indexOf(posAktif[i].getAttribute("data-pos")) === -1) {
+                posAktif[i].classList.add("berikutnya");
                 break;
             }
         }
         if (status) {
-            status.textContent = jumlah + " dari " + posEl.length + " destinasi sudah dikunjungi.";
+            status.textContent = jumlah + " dari " + posAktif.length + " destinasi sudah dikunjungi.";
         }
-        if (bar) { bar.style.width = (posEl.length > 0 ? Math.round((jumlah / posEl.length) * 100) : 0) + "%"; }
+        if (bar) { bar.style.width = (posAktif.length > 0 ? Math.round((jumlah / posAktif.length) * 100) : 0) + "%"; }
         if (window.perbaruiNavigasiHariIni) { window.perbaruiNavigasiHariIni(); }
     }
 

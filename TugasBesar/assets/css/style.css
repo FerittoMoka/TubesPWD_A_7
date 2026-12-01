@@ -1042,6 +1042,8 @@ body.tanpa-scroll { overflow: hidden; }
 .hari-ini-pos.berikutnya { border-color: var(--emas); box-shadow: 0 0 0 2px rgba(197, 161, 90, .18); }
 .hari-ini-pos.selesai { opacity: .6; }
 .hari-ini-pos.selesai h3 { text-decoration: line-through; }
+.hari-ini-pos.dilewati { opacity: .55; border-style: dashed; }
+.hari-ini-pos.dilewati h3 { text-decoration: line-through; }
 .hari-ini-jam { flex: 0 0 56px; text-align: center; color: var(--soga-gelap); }
 .hari-ini-jam strong { display: block; font-size: 15px; }
 .hari-ini-isi { flex: 1 1 auto; min-width: 0; }

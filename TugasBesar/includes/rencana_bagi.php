@@ -406,6 +406,34 @@ function buat_ics_rencana($data) {
             if (!isset($jad["item"][$i])) { continue; }
             $j = $jad["item"][$i];
 
+            /* Blok perjalanan menuju destinasi ini, memakai waktu tempuh dan jarak yang sama
+               dengan jadwal. Tanpa titik awal, destinasi pertama tidak punya leg sehingga
+               menit_jalan = 0 dan blok ini tidak dibuat. */
+            if ($j["menit_jalan"] > 0) {
+                /* Leg pertama selalu berasal dari titik awal; leg lain dari destinasi sebelumnya. */
+                $dari = $i > 0 ? $blok["item"][$i - 1]["nama"] : $jad["asal"]["nama"];
+                $ket_jalan = "Rute: " . $dari . " ke " . $r["nama"]
+                    . "\nWaktu tempuh: " . (int) $j["menit_jalan"] . " menit"
+                    . "\nJarak: " . number_format($j["km"], 1, ",", ".") . " km"
+                    . "\nPerkiraan rute jalan (OSRM/OpenStreetMap); bisa berubah bila lalu lintas padat.";
+
+                $baris[] = "BEGIN:VEVENT";
+                /* Satu leg per destinasi dan wishlist unik per destinasi, jadi UID ini unik serta
+                   tetap sama selama baris rencananya tidak dibuat ulang (sama seperti UID kunjungan). */
+                $baris[] = "UID:dolan-jalan-" . (int) $r["id"] . "@dolanjogja";
+                $baris[] = "DTSTAMP:" . $stamp;
+                $baris[] = "LAST-MODIFIED:" . $terakhir_ubah;
+                $baris[] = "SEQUENCE:" . $urutan;
+                $baris[] = "DTSTART:" . ics_waktu_utc($jad["tanggal"], $j["tiba"] - $j["menit_jalan"]);
+                $baris[] = "DTEND:" . ics_waktu_utc($jad["tanggal"], $j["tiba"]);
+                $baris[] = "SUMMARY:" . ics_escape("Perjalanan ke " . $r["nama"]);
+                if ($r["latitude"] !== null && $r["longitude"] !== null) {
+                    $baris[] = "GEO:" . (float) $r["latitude"] . ";" . (float) $r["longitude"];
+                }
+                $baris[] = "DESCRIPTION:" . ics_escape($ket_jalan);
+                $baris[] = "END:VEVENT";
+            }
+
             $ket = "Kategori: " . $r["kategori"];
             if ($tampil_biaya) {
                 $ket .= "\nHarga tiket: " . rencana_harga($r["_min"], $r["_maks"]) . " /orang";
