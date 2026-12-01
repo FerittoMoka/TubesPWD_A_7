@@ -127,7 +127,7 @@ if ($mulai_sekarang) {
    $jad_lama menyimpan jadwal penuh untuk baris yang dilewati (jamnya tidak dihitung ulang).
    Jadwal penuh itu baru diperlukan saat ada yang dilewati, jadi hanya dihitung sekali di sini. */
 $jad_lama = $jad;
-if (count($lewati) > 0 && count($jad["item"]) !== count($blok["item"])) {
+if (count($lewati) > 0 && !empty($jad["metadata_saja"])) {
     $jad_lama = saring_jadwal_hari($conn, $blok, $jad)["jadwal"];
     $jad = $jad_lama;
 }

@@ -435,8 +435,8 @@ function saring_jadwal_hari($conn, $blok, $jad, $lewati = array(), $mulai = null
     }
 
     $jadwal = $jad;
-    /* Placeholder ekspor tersaring tidak berisi item; hitung ulang agar rute dihitung sekali. */
-    if (count($pos_dilewati) > 0 || $mulai !== null || count($jad["item"]) !== count($item_aktif)) {
+    /* Jadwal metadata dari muat_rencana_pengguna(..., false) belum punya item, jadi dihitung sekali. */
+    if (count($pos_dilewati) > 0 || $mulai !== null || !empty($jad["metadata_saja"])) {
         $info = $jad["tanggal"] !== null
             ? array("tgl" => $jad["tanggal"], "pekan" => $jad["pekan"]) : null;
         $jadwal = susun_jadwal_hari($item_aktif, $mulai !== null ? $mulai : $jad["mulai"],
@@ -479,8 +479,9 @@ if (!function_exists("rencana_harga")) {
 
 /* Satu sumber data untuk halaman pemilik, tautan publik, dan ekspor .ics.
    Mengembalikan item per hari, subtotal per orang, jadwal jam, jarak, dan tanggal mulai.
-   $hitung_jadwal = false hanya untuk ekspor yang akan menghitung ulang jadwal tersaring:
-   jadwal hari dibuat kosong (tanpa lookup rute) tetapi metadata tanggal/jam tetap ada. */
+   $hitung_jadwal = false hanya untuk tampilan satu hari dan ekspor tersaring: jadwal hari berisi
+   metadata tanggal/jam dengan penanda metadata_saja, tanpa lookup rute. Item dan rute hari yang
+   benar-benar dipakai baru dihitung sekali oleh saring_jadwal_hari(). */
 function muat_rencana_pengguna($conn, $uid, $hitung_jadwal = true) {
     $st = mysqli_prepare($conn, "SELECT w.id, w.hari_ke, w.durasi_menit, d.id AS did, d.nama, d.lokasi, d.jam_buka, d.hari_tutup, d.harga_tiket, d.harga_maks, d.foto, d.latitude, d.longitude, c.nama AS kategori
         FROM wishlists w
@@ -524,8 +525,9 @@ function muat_rencana_pengguna($conn, $uid, $hitung_jadwal = true) {
             $jadwal_hari[$h] = susun_jadwal_hari($blok["item"], $mulai, $info, $conn, $asal_rencana);
             $jarak_total += $jadwal_hari[$h]["km"];
         } else {
-            /* Metadata saja; saring_jadwal_hari() mengisi item dan rute sekali. */
+            /* Metadata saja; saring_jadwal_hari() mengisi item dan rute sekali saat hari dipakai. */
             $jadwal_hari[$h] = susun_jadwal_hari(array(), $mulai, $info, null, $asal_rencana);
+            $jadwal_hari[$h]["metadata_saja"] = true;
         }
     }
 

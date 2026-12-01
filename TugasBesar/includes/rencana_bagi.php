@@ -406,14 +406,11 @@ function buat_ics_rencana($data, $lewati = array(), $hari = 0, $conn = null) {
         $jad = $data["jadwal"][$h] ?? null;
         if (!$jad || $jad["tanggal"] === null) { continue; }
         if ($hari > 0 && (int) $h !== $hari) { continue; }
-        $item_tampil = $blok["item"];
-        /* Hitung jadwal hari ini sekali bila ada destinasi yang dilewati atau jadwal masih
-           placeholder dari muat_rencana_pengguna(..., false) pada ekspor hari=N. */
-        if (count($lewati) > 0 || count($jad["item"]) !== count($item_tampil)) {
-            $saring = saring_jadwal_hari($conn, $blok, $jad, $lewati);
-            $jad = $saring["jadwal"];
-            $item_tampil = $saring["item_aktif"];
-        }
+        /* Hitung jadwal hari ini sekali; saring_jadwal_hari() juga menghitung rute bila jadwalnya
+           masih metadata atau ada destinasi yang dilewati. Hasilnya dipakai semua event hari ini. */
+        $saring = saring_jadwal_hari($conn, $blok, $jad, $lewati);
+        $jad = $saring["jadwal"];
+        $item_tampil = $saring["item_aktif"];
         foreach ($item_tampil as $i => $r) {
             $j = $jad["item"][$i];
 

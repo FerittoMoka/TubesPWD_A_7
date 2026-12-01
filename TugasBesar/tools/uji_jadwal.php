@@ -82,9 +82,13 @@ cek("saring: mulai dari sekarang menggeser jadwal", $geser["jadwal"]["mulai"] ==
 cek("saring: tanpa filter mempertahankan jumlah item", count($geser["item_aktif"]) === 2);
 cek("lewati: id tidak valid/duplikat dibuang", id_lewati_dari_teks("3, 3, 0, -2, 7") === array(3, 7));
 
+/* Bentuk jadwal metadata dari muat_rencana_pengguna(..., false). */
 $placeholder = susun_jadwal_hari(array(), 480, null, null);
+$placeholder["metadata_saja"] = true;
 $saring_placeholder = saring_jadwal_hari(null, $blok, $placeholder, array());
 cek("saring: jadwal placeholder diisi ulang", count($saring_placeholder["jadwal"]["item"]) === 2);
+cek("saring: penanda metadata hilang setelah dihitung", empty($saring_placeholder["jadwal"]["metadata_saja"]));
+cek("saring: jadwal penuh tidak dihitung ulang", saring_jadwal_hari(null, $blok, $jad, array())["jadwal"] === $jad);
 /* Mode Perjalanan memuat metadata saja lalu menghitung satu hari; hasilnya harus sama. */
 cek("saring: jadwal placeholder sama dengan pemuatan penuh", $saring_placeholder["jadwal"] == $jad);
 $saring_malas = saring_jadwal_hari(null, $blok, $saring_placeholder["jadwal"], array(1));
@@ -146,6 +150,7 @@ $data_malas = $data_dua_hari;
 foreach ($data_malas["jadwal"] as $h => $jad_h) {
     $data_malas["jadwal"][$h] = susun_jadwal_hari(array(), $jad_h["mulai"],
         info_hari("2026-12-05", $h), null, $jad_h["asal"]);
+    $data_malas["jadwal"][$h]["metadata_saja"] = true;
 }
 $tanpa_stamp = function ($teks) {
     $baris = array();
