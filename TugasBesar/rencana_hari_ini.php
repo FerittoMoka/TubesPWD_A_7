@@ -105,22 +105,23 @@ if (in_array($hari_diminta, $hari_tersedia, true)) {
 
 $blok = $data["hari"][$hari_pilih];
 $jad = $data["jadwal"][$hari_pilih];
-$jumlah_pos = count($blok["item"]);
+$jumlah_semua = count($blok["item"]);
 
 /* Destinasi yang dilewati (1-based) dari ?lewati=2,4. Hanya memengaruhi tampilan:
    isi rencana di database tidak diubah. */
 $lewati = array();
 foreach (explode(",", (string) ($_GET["lewati"] ?? "")) as $v) {
     $v = (int) trim($v);
-    if ($v >= 1 && $v <= $jumlah_pos && !in_array($v, $lewati, true)) { $lewati[] = $v; }
+    if ($v >= 1 && $v <= $jumlah_semua && !in_array($v, $lewati, true)) { $lewati[] = $v; }
 }
 sort($lewati);
 
 /* Sisa hari dihitung ulang dari destinasi yang tidak dilewati memakai fungsi jadwal yang sama
    dengan halaman Rencana, supaya jam tiba/selesai, jarak, dan peringatan tetap konsisten. */
-$jad_asal = $jad;
+/* $jad_lama menyimpan jadwal penuh untuk baris yang dilewati (jamnya tidak dihitung ulang). */
+$jad_lama = $jad;
 $jadwal_per_pos = array();
-foreach ($jad_asal["item"] as $i => $jp) { $jadwal_per_pos[$i + 1] = $jp; }
+foreach ($jad_lama["item"] as $i => $jp) { $jadwal_per_pos[$i + 1] = $jp; }
 $item_aktif = array();
 $pos_aktif = array();
 foreach ($blok["item"] as $i => $r) {
@@ -129,21 +130,18 @@ foreach ($blok["item"] as $i => $r) {
     $pos_aktif[] = $i + 1;
 }
 if (count($lewati) > 0) {
-    $info_hari = $jad_asal["tanggal"] !== null
-        ? array("tgl" => $jad_asal["tanggal"], "pekan" => $jad_asal["pekan"]) : null;
-    $jad = susun_jadwal_hari($item_aktif, $jad_asal["mulai"], $info_hari, $conn, $data["asal"]);
+    $info_hari = $jad_lama["tanggal"] !== null
+        ? array("tgl" => $jad_lama["tanggal"], "pekan" => $jad_lama["pekan"]) : null;
+    $jad = susun_jadwal_hari($item_aktif, $jad_lama["mulai"], $info_hari, $conn, $data["asal"]);
     $jadwal_per_pos = array();
-    foreach ($item_aktif as $k => $r) {
-        if (isset($jad["item"][$k])) { $jadwal_per_pos[$pos_aktif[$k]] = $jad["item"][$k]; }
-    }
+    foreach ($pos_aktif as $k => $pos) { $jadwal_per_pos[$pos] = $jad["item"][$k]; }
 }
 $jumlah_aktif = count($item_aktif);
-$pos_pertama_aktif = count($pos_aktif) > 0 ? $pos_aktif[0] : 0;
+$pos_pertama_aktif = $pos_aktif[0] ?? 0;
 
 /* URL halaman ini dengan daftar destinasi yang dilewati, dipakai tautan Lewati/Batalkan. */
 function url_mode_lewati($token, $hari, $lewati) {
     $url = url_rencana_hari_ini($token, $hari);
-    $lewati = array_values(array_unique(array_map("intval", $lewati)));
     sort($lewati);
     return count($lewati) > 0 ? $url . "&lewati=" . implode(",", $lewati) : $url;
 }
@@ -233,14 +231,14 @@ $tampil_peta = count($titik_hari) > 0;
                     $pos = $i + 1;
                     $dilewati = in_array($pos, $lewati, true);
                     /* Baris yang dilewati tetap tampil dengan jam lama agar posnya tidak hilang. */
-                    $jp = $dilewati ? $jad_asal["item"][$i] : $jadwal_per_pos[$pos];
+                    $jp = $dilewati ? $jad_lama["item"][$i] : $jadwal_per_pos[$pos];
                     $koordinat = ($r["latitude"] !== null && $r["longitude"] !== null)
                         ? (float) $r["latitude"] . "," . (float) $r["longitude"] : "";
                     $tautan_maps = $koordinat !== ""
                         ? "https://www.google.com/maps/dir/?api=1&destination=" . rawurlencode($koordinat)
                         : "https://www.google.com/maps/search/?api=1&query=" . rawurlencode($r["nama"] . " " . $r["lokasi"]);
                 ?>
-                <div class="hari-ini-pos<?php echo $dilewati ? " dilewati" : ""; ?>" data-pos="<?php echo $pos; ?>"<?php echo $dilewati ? ' data-lewati="1"' : ""; ?>>
+                <div class="hari-ini-pos<?php echo $dilewati ? " dilewati" : ""; ?>" data-pos="<?php echo $pos; ?>">
                     <div class="hari-ini-jam">
                         <strong><?php echo e(menit_ke_jam($jp["tiba"])); ?></strong>
                         <span class="kecil"><?php echo $dilewati ? "dilewati" : "tiba"; ?></span>
@@ -269,7 +267,7 @@ $tampil_peta = count($titik_hari) > 0;
                                 <a href="<?php echo e(url_mode_lewati($token, $hari_pilih, array_diff($lewati, array($pos)))); ?>">Batalkan lewati</a>
                             <?php } else { ?>
                                 <a href="<?php echo e($tautan_maps); ?>" target="_blank" rel="noopener">Rute</a>
-                                <a href="<?php echo e(url_mode_lewati($token, $hari_pilih, array_merge($lewati, array($pos)))); ?>" class="hari-ini-lewati">Lewati</a>
+                                <a href="<?php echo e(url_mode_lewati($token, $hari_pilih, array_merge($lewati, array($pos)))); ?>">Lewati</a>
                             <?php } ?>
                         </div>
                     </div>
