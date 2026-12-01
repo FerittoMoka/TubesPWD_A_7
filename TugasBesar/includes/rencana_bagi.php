@@ -408,8 +408,8 @@ function buat_ics_rencana($data, $lewati = array(), $hari = 0, $conn = null) {
         if ($hari > 0 && (int) $h !== $hari) { continue; }
         $item_tampil = $blok["item"];
         if (count($lewati) > 0) {
+            /* Hitung jadwal tersaring sekali; hasil yang sama dipakai untuk semua event hari ini. */
             $saring = saring_jadwal_hari($conn, $blok, $jad, $lewati);
-            if (count($saring["item_aktif"]) === 0) { continue; }
             $jad = $saring["jadwal"];
             $item_tampil = $saring["item_aktif"];
         }

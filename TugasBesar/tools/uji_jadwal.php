@@ -122,6 +122,9 @@ $data_tiga["jadwal"][1] = susun_jadwal_hari($tiga, 480, info_hari("2026-12-05", 
 $ics_tiga = buat_ics_rencana($data_tiga, array(1));
 cek("ics: leg memakai destinasi aktif sebelumnya", strpos($ics_tiga, "Rute: Keraton ke Malioboro") !== false);
 
+$semua_dilewati = buat_ics_rencana($data, array(1, 2));
+cek("ics: semua destinasi dilewati tidak menghasilkan event", substr_count($semua_dilewati, "BEGIN:VEVENT") === 0);
+
 $hari_lain = buat_ics_rencana($data, array(), 2);
 cek("ics: filter hari lain tidak menghasilkan event", substr_count($hari_lain, "BEGIN:VEVENT") === 0);
 
