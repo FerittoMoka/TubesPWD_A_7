@@ -270,7 +270,8 @@ function salin_rencana_bagi($conn, $token, $uid) {
     if ($pemilik === $uid) { return array(false, "Ini rencana milik Anda sendiri."); }
 
     pastikan_rencana_hari($conn);
-    $data = muat_rencana_pengguna($conn, $pemilik);
+    /* Yang disalin hanya item, jam mulai, dan tanggal; jadwal/rute tidak dipakai, jadi cukup metadata. */
+    $data = muat_rencana_pengguna($conn, $pemilik, false);
     if (count($data["hari"]) === 0) { return array(false, "Rencana pada tautan ini masih kosong."); }
 
     /* Rencana penerima disimpan dulu agar bisa dibatalkan dari halaman Rencana. */
