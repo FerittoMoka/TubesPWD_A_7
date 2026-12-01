@@ -579,12 +579,10 @@ function peringatan_jam_buka_rute($conn, $uid) {
     foreach ($per_hari as $h => $daftar) {
         $item = array();
         foreach ($daftar as $r) {
-            /* Item sengaja tanpa durasi_menit: peta memakai rentang durasi kategori, bukan isian pengguna. */
-            $item[] = array(
-                "id" => (int) $r["id"], "nama" => $r["nama"], "kategori" => $r["kategori"],
-                "jam_buka" => $r["jam_buka"], "hari_tutup" => $r["hari_tutup"],
-                "latitude" => (float) $r["latitude"], "longitude" => (float) $r["longitude"],
-            );
+            /* Tanpa durasi_menit: peta memakai rentang durasi kategori, bukan isian pengguna. */
+            $r["latitude"] = (float) $r["latitude"];
+            $r["longitude"] = (float) $r["longitude"];
+            $item[] = $r;
         }
         $mulai = jam_ke_menit($jam_mulai_hari[$h] ?? "08:00");
         if ($mulai === null) { $mulai = 8 * 60; }

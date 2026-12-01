@@ -104,14 +104,11 @@ if (sudah_login()) {
         $jam_mulai_hari = ambil_jam_mulai_hari($conn, $uid);
         /* Titik awal tersimpan dipakai panel segmen, sama dengan halaman Rencana. */
         $asal_tersimpan = ambil_asal_rencana($conn, $uid);
-        $indeks_hari = array();
-        foreach ($rute_user as $i_r => $r_r) {
-            $indeks_hari[$r_r["hari"] > 0 ? $r_r["hari"] : 1][] = $i_r;
-        }
-        foreach (array_keys($indeks_hari) as $h_r) {
+        foreach ($rute_user as $r_r) {
+            $h_r = $r_r["hari"] > 0 ? $r_r["hari"] : 1;
+            if (isset($jam_mulai_peta[$h_r])) { continue; }
             $mulai_r = jam_ke_menit($jam_mulai_hari[$h_r] ?? "08:00");
-            if ($mulai_r === null) { $mulai_r = 8 * 60; }
-            $jam_mulai_peta[$h_r] = $mulai_r;
+            $jam_mulai_peta[$h_r] = $mulai_r === null ? 8 * 60 : $mulai_r;
         }
     }
 
@@ -731,17 +728,14 @@ require_once __DIR__ . "/includes/header.php";
     }
 
     /* Peringatan jam buka dihitung server sekali, hanya setelah panel rute benar-benar dibuka. */
-    var peringatanSiap = false;
     var peringatanDiminta = false;
     function muatPeringatanRute() {
-        if (peringatanSiap || peringatanDiminta || !endpointPeringatan || ruteUser.length === 0) { return; }
+        if (peringatanDiminta || ruteUser.length === 0) { return; }
         peringatanDiminta = true;
         fetch(endpointPeringatan, { credentials: "same-origin", headers: { "Accept": "application/json" } })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (j) {
-                peringatanDiminta = false;
                 if (!j || !j.peringatan) { return; }
-                peringatanSiap = true;
                 ruteUser.forEach(function (it) {
                     var teks = j.peringatan[String(it.id)];
                     if (teks && teks.length > 0) { it.peringatan = teks; }
