@@ -43,8 +43,9 @@ if ($token !== "") {
 $lewati = id_lewati_dari_teks($_GET["lewati"] ?? "");
 $hari = max(0, (int) ($_GET["hari"] ?? 0));
 
-/* Ekspor tersaring menghitung jadwal sekali di buat_ics_rencana(); jangan hitung semua hari dulu. */
-$data = muat_rencana_pengguna($conn, $uid, count($lewati) === 0);
+/* Ekspor tersaring (lewati/hari) menghitung jadwal hari yang diekspor sekali di buat_ics_rencana();
+   jangan hitung semua hari dulu. Tanpa filter, semua hari memang diekspor. */
+$data = muat_rencana_pengguna($conn, $uid, count($lewati) === 0 && $hari === 0);
 $data["sembunyi_biaya"] = $sembunyi_biaya;
 
 if ($hari > 0 && !isset($data["jadwal"][$hari])) {

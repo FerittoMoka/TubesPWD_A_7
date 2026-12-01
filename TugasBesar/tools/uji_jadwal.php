@@ -131,6 +131,37 @@ cek("ics: semua destinasi dilewati tidak menghasilkan event", substr_count($semu
 $hari_lain = buat_ics_rencana($data, array(), 2);
 cek("ics: filter hari lain tidak menghasilkan event", substr_count($hari_lain, "BEGIN:VEVENT") === 0);
 
+/* Ekspor hari=N saja memakai jadwal placeholder dari muat_rencana_pengguna(..., false):
+   jadwal hari terpilih dihitung ulang, hari lain tidak, dan hasilnya sama dengan pemuatan penuh. */
+$hari2_items = array(item_uji(4, $dekat[0], $dekat[1], "Malioboro", 60));
+$data_dua_hari = $data;
+$data_dua_hari["hari"][2] = array("item" => $hari2_items);
+$data_dua_hari["jadwal"][2] = susun_jadwal_hari($hari2_items, 480, info_hari("2026-12-05", 2));
+$data_malas = $data_dua_hari;
+foreach ($data_malas["jadwal"] as $h => $jad_h) {
+    $data_malas["jadwal"][$h] = susun_jadwal_hari(array(), $jad_h["mulai"],
+        info_hari("2026-12-05", $h), null, $jad_h["asal"]);
+}
+$tanpa_stamp = function ($teks) {
+    $baris = array();
+    foreach (explode("\r\n", $teks) as $b) { if (strpos($b, "DTSTAMP:") !== 0) { $baris[] = $b; } }
+    return implode("\r\n", $baris);
+};
+$penuh_hari1 = buat_ics_rencana($data_dua_hari, array(), 1);
+$malas_hari1 = buat_ics_rencana($data_malas, array(), 1);
+cek("ics: hari=N dari jadwal placeholder sama dengan pemuatan penuh",
+    $tanpa_stamp($penuh_hari1) === $tanpa_stamp($malas_hari1));
+cek("ics: hari=N hanya mengekspor hari itu", substr_count($malas_hari1, "BEGIN:VEVENT") === 3
+    && strpos($malas_hari1, "Malioboro") === false,
+    "vevent=" . substr_count($malas_hari1, "BEGIN:VEVENT"));
+$malas_hari2 = buat_ics_rencana($data_malas, array(), 2);
+cek("ics: hari=N menghitung ulang hari terpilih saja", substr_count($malas_hari2, "BEGIN:VEVENT") === 1
+    && strpos($malas_hari2, "Malioboro") !== false,
+    "vevent=" . substr_count($malas_hari2, "BEGIN:VEVENT"));
+$malas_lewati = buat_ics_rencana($data_malas, array(1), 1);
+cek("ics: hari=N + lewati memakai jadwal tersaring", substr_count($malas_lewati, "BEGIN:VEVENT") === 1
+    && strpos($malas_lewati, "Prambanan") === false);
+
 $ics_items[0]["id"] = 999;
 $data2 = $data;
 $data2["hari"][1]["item"] = $ics_items;

@@ -407,8 +407,9 @@ function buat_ics_rencana($data, $lewati = array(), $hari = 0, $conn = null) {
         if (!$jad || $jad["tanggal"] === null) { continue; }
         if ($hari > 0 && (int) $h !== $hari) { continue; }
         $item_tampil = $blok["item"];
-        if (count($lewati) > 0) {
-            /* Hitung jadwal tersaring sekali; hasil yang sama dipakai untuk semua event hari ini. */
+        /* Hitung jadwal hari ini sekali bila ada destinasi yang dilewati atau jadwal masih
+           placeholder dari muat_rencana_pengguna(..., false) pada ekspor hari=N. */
+        if (count($lewati) > 0 || count($jad["item"]) !== count($item_tampil)) {
             $saring = saring_jadwal_hari($conn, $blok, $jad, $lewati);
             $jad = $saring["jadwal"];
             $item_tampil = $saring["item_aktif"];
