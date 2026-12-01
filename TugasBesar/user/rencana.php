@@ -78,11 +78,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             simpan_snapshot_rencana($conn, $uid, "rapikan");
             $km_awal = (float) $data_awal["km"];
             $ada_ubah = false;
+            $urut_hari = array();
+            $berubah_hari = array();
             $up = mysqli_prepare($conn, "UPDATE wishlists SET urutan = ? WHERE id = ? AND user_id = ?");
             foreach ($data_awal["hari"] as $h_r => $blok_r) {
                 $id_awal = array_map("intval", array_column($blok_r["item"], "id"));
                 $baru = urutkan_rute_hari($blok_r["item"]);
-                if (array_map("intval", array_column($baru, "id")) !== $id_awal) { $ada_ubah = true; }
+                $berubah_hari[$h_r] = array_map("intval", array_column($baru, "id")) !== $id_awal;
+                if ($berubah_hari[$h_r]) { $ada_ubah = true; }
+                $urut_hari[$h_r] = $baru;
                 foreach ($baru as $i_r => $it_r) {
                     $nomor_r = $i_r + 1;
                     $id_r = (int) $it_r["id"];
@@ -92,8 +96,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
             mysqli_stmt_close($up);
 
-            $data_baru = muat_rencana_pengguna($conn, $uid);
-            $km_baru = (float) $data_baru["km"];
+            /* Hanya hari yang urutannya berubah yang dihitung ulang; hari lain memakai km pemuatan
+               awal, jadi rencana tidak perlu dimuat ulang seluruhnya hanya untuk angka km. */
+            $jarak_baru = 0.0;
+            foreach ($urut_hari as $h_r => $baru) {
+                if (!$berubah_hari[$h_r]) {
+                    $jarak_baru += (float) $data_awal["jadwal"][$h_r]["km"];
+                    continue;
+                }
+                $jad_h = $data_awal["jadwal"][$h_r];
+                /* Mulai sama dengan jam rencana: memaksa hitung ulang untuk urutan yang baru. */
+                $hitung = saring_jadwal_hari($conn, array("item" => $baru), $jad_h, array(), $jad_h["mulai"]);
+                $jarak_baru += (float) $hitung["jadwal"]["km"];
+            }
+            $km_baru = round($jarak_baru, 1);
             if ($ada_ubah) {
                 tandai_rencana_berubah($conn, $uid);
                 $hemat = $km_awal - $km_baru;

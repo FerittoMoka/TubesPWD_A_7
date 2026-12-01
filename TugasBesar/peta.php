@@ -648,6 +648,13 @@ require_once __DIR__ . "/includes/header.php";
                 });
             }
         });
+        /* Peringatan jam buka tidak boleh hilang diam-diam saat permintaannya gagal. */
+        if (peringatanGagal) {
+            var ln = document.createElement("li");
+            ln.className = "kecil";
+            ln.textContent = "Peringatan jam buka belum bisa dimuat. Buka lagi panel rute untuk mencoba ulang.";
+            segmenRuteEl.appendChild(ln);
+        }
     }
 
     /* Google Maps hanya bisa satu perjalanan; mode "Semua hari" menunggu hari dipilih. */
@@ -729,20 +736,30 @@ require_once __DIR__ . "/includes/header.php";
 
     /* Peringatan jam buka dihitung server sekali, hanya setelah panel rute benar-benar dibuka. */
     var peringatanDiminta = false;
+    var peringatanGagal = false;
     function muatPeringatanRute() {
         if (peringatanDiminta || ruteUser.length === 0) { return; }
         peringatanDiminta = true;
         fetch(endpointPeringatan, { credentials: "same-origin", headers: { "Accept": "application/json" } })
-            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (r) {
+                if (!r.ok) { throw new Error("permintaan gagal"); }
+                return r.json();
+            })
             .then(function (j) {
-                if (!j || !j.peringatan) { return; }
+                if (!j || !j.peringatan) { throw new Error("balasan kosong"); }
+                peringatanGagal = false;
                 ruteUser.forEach(function (it) {
                     var teks = j.peringatan[String(it.id)];
                     if (teks && teks.length > 0) { it.peringatan = teks; }
                 });
                 perbaruiSegmen();
             })
-            .catch(function () { peringatanDiminta = false; });
+            .catch(function () {
+                /* Dicoba lagi saat panel dibuka berikutnya; pengguna diberi tahu lewat catatan di panel. */
+                peringatanDiminta = false;
+                peringatanGagal = true;
+                perbaruiSegmen();
+            });
     }
 
     /* Rute mengikuti jalan lewat OSRM (OpenStreetMap), dipisah per hari. */
