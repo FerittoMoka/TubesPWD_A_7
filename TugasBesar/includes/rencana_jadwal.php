@@ -552,7 +552,7 @@ function muat_rencana_pengguna($conn, $uid, $hitung_jadwal = true) {
    susun_jadwal_hari() yang sama dengan halaman Rencana. Hasil: id destinasi => daftar teks.
    Dipanggil dari peta_peringatan.php saat panel rute dibuka, bukan saat halaman peta dimuat. */
 function peringatan_jam_buka_rute($conn, $uid) {
-    $st = @mysqli_prepare($conn, "SELECT d.id, d.nama, d.latitude, d.longitude, d.jam_buka, d.hari_tutup, w.hari_ke, c.nama AS kategori
+    $st = @mysqli_prepare($conn, "SELECT d.id, d.nama, d.latitude, d.longitude, d.jam_buka, d.hari_tutup, w.hari_ke, w.durasi_menit, c.nama AS kategori
         FROM wishlists w
         JOIN destinations d ON d.id = w.destination_id
         JOIN categories c ON c.id = d.category_id
@@ -579,7 +579,8 @@ function peringatan_jam_buka_rute($conn, $uid) {
     foreach ($per_hari as $h => $daftar) {
         $item = array();
         foreach ($daftar as $r) {
-            /* Tanpa durasi_menit: peta memakai rentang durasi kategori, bukan isian pengguna. */
+            /* durasi_menit isian pengguna ikut dihitung, sama seperti halaman Rencana dan panel peta;
+               bila kosong, susun_jadwal_hari() memakai rentang durasi kategori. */
             $r["latitude"] = (float) $r["latitude"];
             $r["longitude"] = (float) $r["longitude"];
             $item[] = $r;
