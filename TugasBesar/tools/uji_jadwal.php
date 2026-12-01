@@ -82,6 +82,10 @@ cek("saring: mulai dari sekarang menggeser jadwal", $geser["jadwal"]["mulai"] ==
 cek("saring: tanpa filter mempertahankan jumlah item", count($geser["item_aktif"]) === 2);
 cek("lewati: id tidak valid/duplikat dibuang", id_lewati_dari_teks("3, 3, 0, -2, 7") === array(3, 7));
 
+$placeholder = susun_jadwal_hari(array(), 480, null, null);
+$saring_placeholder = saring_jadwal_hari(null, $blok, $placeholder, array());
+cek("saring: jadwal placeholder diisi ulang", count($saring_placeholder["jadwal"]["item"]) === 2);
+
 /* ---------- Ekspor .ics ---------- */
 $ics_items = array(
     item_uji(1, -7.752, 110.4915, "Prambanan", 120),

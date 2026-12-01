@@ -435,7 +435,8 @@ function saring_jadwal_hari($conn, $blok, $jad, $lewati = array(), $mulai = null
     }
 
     $jadwal = $jad;
-    if (count($pos_dilewati) > 0 || $mulai !== null) {
+    /* Placeholder ekspor tersaring tidak berisi item; hitung ulang agar rute dihitung sekali. */
+    if (count($pos_dilewati) > 0 || $mulai !== null || count($jad["item"]) !== count($item_aktif)) {
         $info = $jad["tanggal"] !== null
             ? array("tgl" => $jad["tanggal"], "pekan" => $jad["pekan"]) : null;
         $jadwal = susun_jadwal_hari($item_aktif, $mulai !== null ? $mulai : $jad["mulai"],
@@ -477,8 +478,10 @@ if (!function_exists("rencana_harga")) {
 }
 
 /* Satu sumber data untuk halaman pemilik, tautan publik, dan ekspor .ics.
-   Mengembalikan item per hari, subtotal per orang, jadwal jam, jarak, dan tanggal mulai. */
-function muat_rencana_pengguna($conn, $uid) {
+   Mengembalikan item per hari, subtotal per orang, jadwal jam, jarak, dan tanggal mulai.
+   $hitung_jadwal = false hanya untuk ekspor yang akan menghitung ulang jadwal tersaring:
+   jadwal hari dibuat kosong (tanpa lookup rute) tetapi metadata tanggal/jam tetap ada. */
+function muat_rencana_pengguna($conn, $uid, $hitung_jadwal = true) {
     $st = mysqli_prepare($conn, "SELECT w.id, w.hari_ke, w.durasi_menit, d.id AS did, d.nama, d.lokasi, d.jam_buka, d.hari_tutup, d.harga_tiket, d.harga_maks, d.foto, d.latitude, d.longitude, c.nama AS kategori
         FROM wishlists w
         JOIN destinations d ON d.id = w.destination_id
@@ -517,8 +520,13 @@ function muat_rencana_pengguna($conn, $uid) {
         $mulai = jam_ke_menit($jam_mulai_hari[$h] ?? "08:00");
         if ($mulai === null) { $mulai = 8 * 60; }
         $info = $tanggal_mulai !== "" ? info_hari($tanggal_mulai, $h) : null;
-        $jadwal_hari[$h] = susun_jadwal_hari($blok["item"], $mulai, $info, $conn, $asal_rencana);
-        $jarak_total += $jadwal_hari[$h]["km"];
+        if ($hitung_jadwal) {
+            $jadwal_hari[$h] = susun_jadwal_hari($blok["item"], $mulai, $info, $conn, $asal_rencana);
+            $jarak_total += $jadwal_hari[$h]["km"];
+        } else {
+            /* Metadata saja; saring_jadwal_hari() mengisi item dan rute sekali. */
+            $jadwal_hari[$h] = susun_jadwal_hari(array(), $mulai, $info, null, $asal_rencana);
+        }
     }
 
     $revisi = info_revisi_rencana($conn, $uid);

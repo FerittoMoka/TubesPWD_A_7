@@ -39,12 +39,14 @@ if ($token !== "") {
     ics_tolak(403, "Masuk ke Dolan Jogja atau gunakan tautan berbagi untuk mengunduh kalender.");
 }
 
-$data = muat_rencana_pengguna($conn, $uid);
-$data["sembunyi_biaya"] = $sembunyi_biaya;
-
 /* Filter opsional: lewati=id destinasi (dipisah koma) dan hari=N untuk satu hari saja. */
 $lewati = id_lewati_dari_teks($_GET["lewati"] ?? "");
 $hari = max(0, (int) ($_GET["hari"] ?? 0));
+
+/* Ekspor tersaring menghitung jadwal sekali di buat_ics_rencana(); jangan hitung semua hari dulu. */
+$data = muat_rencana_pengguna($conn, $uid, count($lewati) === 0);
+$data["sembunyi_biaya"] = $sembunyi_biaya;
+
 if ($hari > 0 && !isset($data["jadwal"][$hari])) {
     ics_tolak(404, "Hari yang diminta tidak ada di rencana ini.");
 }
