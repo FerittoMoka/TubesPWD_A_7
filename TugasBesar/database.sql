@@ -488,3 +488,45 @@ UPDATE destinations SET wilayah = 'Bantul' WHERE wilayah IS NULL AND nama IN (
 UPDATE destinations SET wilayah = 'Gunungkidul' WHERE wilayah IS NULL AND nama IN (
     'Pantai Indrayanti', 'Pantai Pok Tunggal', 'Pantai Wediombo', 'Air Terjun Sri Gethuk'
 );
+
+-- ===== Koreksi data batch ketiga (harga, jam, hari tutup, koordinat) =====
+-- Dibandingkan dengan sumber resmi/pengelola dan Perda retribusi (Gunungkidul No. 9/2023,
+-- Bantul No. 6/2023). Koordinat memakai titik OpenStreetMap/Google Maps.
+UPDATE destinations SET harga_tiket = 10000, harga_maks = NULL, jam_buka = '08.00 - 17.00',
+    latitude = -7.7407780, longitude = 110.5046750 WHERE nama = 'Candi Plaosan';
+UPDATE destinations SET jam_buka = '08.30 - 16.30', hari_tutup = 'senin',
+    latitude = -7.5976480, longitude = 110.4233960 WHERE nama = 'Museum Ullen Sentalu';
+UPDATE destinations SET harga_tiket = 15000, harga_maks = NULL, jam_buka = '08.00 - 16.00', hari_tutup = 'senin',
+    latitude = -7.7496230, longitude = 110.3696340 WHERE nama = 'Monumen Jogja Kembali';
+UPDATE destinations SET harga_tiket = 10000, harga_maks = NULL, jam_buka = '08.00 - 21.00 (tiket terakhir 20.00)', hari_tutup = 'senin',
+    latitude = -7.8021360, longitude = 110.3637810 WHERE nama = 'Museum Sonobudoyo';
+UPDATE destinations SET harga_tiket = 50000, harga_maks = NULL, jam_buka = '09.00 - 16.00',
+    latitude = -7.7827540, longitude = 110.3963320 WHERE nama = 'Museum Affandi';
+UPDATE destinations SET harga_tiket = 8000, harga_maks = NULL,
+    latitude = -8.1756470, longitude = 110.6632840 WHERE nama = 'Pantai Timang';
+UPDATE destinations SET harga_tiket = 15000, harga_maks = NULL,
+    latitude = -8.1380970, longitude = 110.5783980 WHERE nama = 'Pantai Drini';
+UPDATE destinations SET harga_tiket = 15000, harga_maks = NULL,
+    latitude = -8.1289460, longitude = 110.5491790 WHERE nama = 'Pantai Baron';
+UPDATE destinations SET harga_tiket = 6000, harga_maks = 10000,
+    latitude = -8.1823450, longitude = 110.6792500 WHERE nama = 'Pantai Nglambor';
+UPDATE destinations SET harga_tiket = 15000, harga_maks = NULL,
+    latitude = -8.0000460, longitude = 110.2508810 WHERE nama = 'Pantai Goa Cemara';
+UPDATE destinations SET harga_tiket = 500000, harga_maks = NULL, jam_buka = '08.00 - 14.00',
+    latitude = -8.0286280, longitude = 110.6382410 WHERE nama = 'Goa Jomblang';
+UPDATE destinations SET harga_tiket = 7000, harga_maks = NULL, jam_buka = '06.00 - 21.00',
+    latitude = -7.8712040, longitude = 110.4595140 WHERE nama = 'Hutan Pinus Pengger';
+UPDATE destinations SET latitude = -7.9597560, longitude = 110.4405650 WHERE nama = 'Bukit Panguk Kediwung';
+UPDATE destinations SET jam_buka = '24 jam',
+    latitude = -7.8402680, longitude = 110.5436040 WHERE nama = 'Gunung Api Purba Nglanggeran';
+UPDATE destinations SET harga_tiket = 10000, harga_maks = NULL, jam_buka = '08.00 - 17.00',
+    latitude = -7.7477200, longitude = 110.1310000 WHERE nama = 'Gua Kiskendo';
+UPDATE destinations SET harga_tiket = 30000, harga_maks = 35000, jam_buka = '10.00 - 21.00 (akhir pekan 08.00)',
+    latitude = -7.8491290, longitude = 110.4782250 WHERE nama = 'HeHa Sky View';
+UPDATE destinations SET harga_tiket = 25000, harga_maks = 30000, jam_buka = '10.00 - 19.00 (akhir pekan 08.00)',
+    wilayah = 'Sleman', latitude = -7.8066460, longitude = 110.5198030 WHERE nama = 'Obelix Hills';
+UPDATE destinations SET harga_tiket = 30000, harga_maks = NULL, jam_buka = '07.00 - 18.00',
+    latitude = -7.6037960, longitude = 110.4512540 WHERE nama = 'The Lost World Castle';
+UPDATE destinations SET harga_tiket = 25000, harga_maks = NULL, jam_buka = '09.00 - 17.00 (akhir pekan 08.30)',
+    latitude = -7.6209390, longitude = 110.4219090 WHERE nama = 'Merapi Park';
+UPDATE destinations SET latitude = -8.0024240, longitude = 110.2842420 WHERE nama = 'Hutan Mangrove Baros';
