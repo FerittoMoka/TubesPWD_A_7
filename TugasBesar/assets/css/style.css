@@ -233,6 +233,15 @@ img { max-width: 100%; }
 .rencana-aksi button[disabled] { opacity: .35; cursor: not-allowed; }
 .baris-rencana { flex-wrap: wrap; }
 .baris-rencana .rencana-aksi { flex-basis: 100%; margin: 0 0 0 94px; }
+/* Sasaran sentuh di layar sempit (Rencana & rencana publik): tombol dan input minimal 40px, tata letak desktop tidak berubah. */
+@media (max-width: 760px) {
+  .halaman-isi .btn-kecil, .halaman-isi .tombol, .halaman-isi .tombol-garis, .halaman-isi select,
+  .halaman-isi input[type="number"], .halaman-isi input[type="text"], .halaman-isi input[type="submit"],
+  .tombol-menu { min-height: 40px; }
+  .halaman-isi .btn-kecil, .halaman-isi .tombol, .halaman-isi .tombol-garis { display: inline-flex; align-items: center; justify-content: center; }
+  .halaman-isi .btn-kecil { padding: 8px 16px; }
+  .tombol-menu { padding: 8px 14px; }
+}
 .sembunyi { display: none; }
 @media print {
   .navbar, .footer, .tidak-dicetak { display: none !important; }
