@@ -224,14 +224,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
        Aksi ini tidak memakai satu id item, jadi diproses sebelum pencarian $wid. */
     if ($aksi === "durasi_hari") {
         $hari_durasi = (int) ($_POST["hari"] ?? 0);
-        $menit_hari = (int) ($_POST["durasi_hari"] ?? 0);
-        if ($menit_hari < 0) { $menit_hari = 0; }
-        if ($menit_hari > 720) {
+        $menit_hari = menit_kunjungan_dari_form($_POST["durasi_hari"] ?? 0);
+        if ($menit_hari === false) {
             $_SESSION["rencana_pesan"] = array("error", "Lama kunjungan maksimal 720 menit (12 jam).");
         } elseif ($hari_durasi < 1 || $hari_durasi > $maks_hari) {
             $_SESSION["rencana_pesan"] = array("error", "Hari yang dipilih tidak valid.");
         } else {
-            if ($menit_hari > 0 && $menit_hari < 15) { $menit_hari = 15; }
             $st = mysqli_prepare($conn, "SELECT COUNT(*) AS n FROM wishlists w JOIN destinations d ON d.id = w.destination_id
                 WHERE w.user_id = ? AND w.hari_ke = ? AND d.status = 'aktif'");
             mysqli_stmt_bind_param($st, "ii", $uid, $hari_durasi);
@@ -297,12 +295,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
     } elseif ($aksi === "durasi") {
         /* Lama kunjungan per item; 0/kosong = kembali ke rentang kategori. */
-        $menit_durasi = (int) ($_POST["durasi"] ?? 0);
-        if ($menit_durasi < 0) { $menit_durasi = 0; }
-        if ($menit_durasi > 720) {
+        $menit_durasi = menit_kunjungan_dari_form($_POST["durasi"] ?? 0);
+        if ($menit_durasi === false) {
             $_SESSION["rencana_pesan"] = array("error", "Lama kunjungan maksimal 720 menit (12 jam).");
         } else {
-            if ($menit_durasi > 0 && $menit_durasi < 15) { $menit_durasi = 15; }
             simpan_snapshot_rencana($conn, $uid, "durasi");
             $nilai_durasi = $menit_durasi > 0 ? $menit_durasi : null;
             $st = mysqli_prepare($conn, "UPDATE wishlists SET durasi_menit = ? WHERE id = ? AND user_id = ?");

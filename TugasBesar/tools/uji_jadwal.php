@@ -114,8 +114,8 @@ foreach (array(
 preg_match('/function waktuHari\(g\).*?\n    \}/s', file_get_contents(__DIR__ . "/../peta.php"), $waktu_hari);
 $badan_waktu = $waktu_hari[0] ?? "";
 cek("panel peta: waktuHari berangkat dari durasi_maks",
-    strpos($badan_waktu, "waktu += it.durasi_maks") !== false
-    && strpos($badan_waktu, "waktu += it.durasi_min") === false,
+    strpos($badan_waktu, "it.durasi_maks") !== false
+    && strpos($badan_waktu, "durasi_min") === false,
     $badan_waktu === "" ? "fungsi waktuHari tidak ditemukan" : preg_replace('/\s+/', ' ', substr($badan_waktu, 0, 160)));
 
 /* ---------- Saring perjalanan (dipakai Mode Perjalanan dan .ics) ---------- */

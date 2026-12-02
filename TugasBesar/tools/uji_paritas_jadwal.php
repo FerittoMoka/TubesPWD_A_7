@@ -61,7 +61,7 @@ foreach ($kasus as $k) {
     }
     ksort($legs);
     $fixtures[] = array(
-        "nama" => $k["nama"], "hari" => 1, "mulai" => $k["mulai"],
+        "hari" => 1, "mulai" => $k["mulai"],
         "asal" => $k["asal"] ? array("nama" => $k["asal"]["nama"]) : null,
         "legs" => array_values($legs), "item" => $item_js,
     );

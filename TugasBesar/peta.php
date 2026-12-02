@@ -503,16 +503,15 @@ require_once __DIR__ . "/includes/header.php";
         var kunjungan = 0;
         g.item.forEach(function (it, i) {
             var leg = legs[i + geser];
+            var durasi = it.durasi_maks || 0;
             waktu += leg ? leg.menit : 0;
             tiba.push(waktu);
-            kunjungan += it.durasi_maks || 0;
-            waktu += it.durasi_maks || 0;
+            kunjungan += durasi;
+            waktu += durasi;
         });
-        var akhir = waktu;
-        if (tiba.length > 0) {
-            akhir = tiba[tiba.length - 1] + (g.item[g.item.length - 1].durasi_maks || 0);
-        }
-        return { tiba: tiba, selesai: akhir, kunjungan: kunjungan };
+        /* Selesai hari = waktu setelah kunjungan terakhir, sama dengan pulang pos terakhir;
+           hari kosong berakhir di jam mulai seperti sebelumnya. */
+        return { tiba: tiba, selesai: waktu, kunjungan: kunjungan };
     }
 
     /* Durasi ringkas gaya halaman Rencana: 240 -> "4", 210 -> "3,5". */

@@ -13,10 +13,11 @@ $jumlah_item = count($blok["item"]);
     <h3>Hari ke-<?php echo (int) $h; ?> <span class="kecil">&middot; <?php if ($jad["tanggal"] !== null) { ?><?php echo e(label_hari_tanggal(array("tgl" => $jad["tanggal"], "pekan" => $jad["pekan"]))); ?> &middot; <?php } ?><?php echo e(menit_ke_jam($jad["mulai"])); ?>&ndash;<?php echo e(menit_ke_jam($jad["selesai"])); ?><?php if ($jad["km"] > 0) { ?> &middot; &plusmn; <?php echo e(number_format($jad["km"], 1, ",", ".")); ?> km<?php } ?><?php if ($tampil_biaya) { ?> &middot; <?php echo $bisa_ubah ? "subtotal " : ""; ?><span class="harga-satuan"><?php echo e(rencana_harga($blok["min"] * $orang, $blok["maks"] * $orang)); ?><?php echo $bisa_ubah ? "" : "/orang"; ?></span><?php } ?></span></h3>
 
     <?php if ($bisa_ubah) { ?>
+        <?php $awalan_hari = rencana_hidden($csrf_token, $orang, 0)
+            . '<input type="hidden" name="hari" value="' . (int) $h . '" />'; ?>
         <form method="post" action="rencana.php" class="jadwal-hari tidak-dicetak">
             <div class="inline">
-                <?php echo rencana_hidden($csrf_token, $orang, 0); ?>
-                <input type="hidden" name="hari" value="<?php echo (int) $h; ?>" />
+                <?php echo $awalan_hari; ?>
                 <label for="jam-hari-<?php echo (int) $h; ?>">Mulai pukul</label>
                 <input type="time" id="jam-hari-<?php echo (int) $h; ?>" name="jam_mulai" value="<?php echo e(jam_input($jad["mulai"])); ?>" step="300" />
                 <button type="submit" name="aksi" value="jam_hari" class="btn-kecil">Atur jam</button>
@@ -25,8 +26,7 @@ $jumlah_item = count($blok["item"]);
         </form>
         <form method="post" action="rencana.php" class="jadwal-hari tidak-dicetak">
             <div class="inline">
-                <?php echo rencana_hidden($csrf_token, $orang, 0); ?>
-                <input type="hidden" name="hari" value="<?php echo (int) $h; ?>" />
+                <?php echo $awalan_hari; ?>
                 <label for="durasi-hari-<?php echo (int) $h; ?>" class="kecil"
                     title="Isi lama kunjungan yang sama untuk semua destinasi hari ini; kosongkan untuk kembali ke batas atas bawaan kategori.">Lama di lokasi semua destinasi</label>
                 <input type="number" id="durasi-hari-<?php echo (int) $h; ?>" name="durasi_hari" min="0" max="720" step="15" placeholder="menit" />

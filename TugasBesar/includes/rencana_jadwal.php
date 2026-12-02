@@ -308,6 +308,15 @@ function catatan_jam_buka($teks_jam, $tiba, $pulang) {
         . ", di luar jam buka. Jam buka: " . implode(", ", $daftar) . "."));
 }
 
+/* Batasi lama kunjungan dari form: 0/kosong = ikut kategori, selain itu 15-720 menit.
+   Hasil false menandakan nilai di luar batas (dipakai halaman Rencana untuk pesan galat). */
+function menit_kunjungan_dari_form($menit) {
+    $menit = (int) $menit;
+    if ($menit < 0) { return 0; }
+    if ($menit > 720) { return false; }
+    return ($menit > 0 && $menit < 15) ? 15 : $menit;
+}
+
 /* Susun jadwal satu hari dari daftar item berurutan.
    $hari = array("tgl" => ..., "pekan" => ...) dari info_hari(), atau null bila tanggal belum diisi.
    $asal = titik awal opsional dari ambil_asal_rencana(); bila ada, perjalanan dari titik awal
