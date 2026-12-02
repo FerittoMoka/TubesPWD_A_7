@@ -227,9 +227,9 @@ INSERT INTO destinations (
 (3, 'Kebun Buah Mangunan', 'Mangunan, Dlingo, Bantul', 10000, 15000, 'Kawasan perbukitan di Bantul dengan pemandangan lembah Sungai Oyo dan udara pagi yang menyegarkan.', -7.943734, 110.424667, 'kebun-buah-mangunan.jpg'),
 (3, 'Puncak Becici', 'Mangunan, Dlingo, Bantul', 5000, 10000, 'Spot wisata alam hutan pinus dan gardu pandang di Dlingo dengan suasana tenang dan pepohonan tinggi.', -7.919163, 110.439185, 'puncak-becici.jpg'),
 (2, 'Gumuk Pasir Parangkusumo', 'Gadingharjo, Sanden, Bantul', 10000, 15000, 'Fenomena alam gumuk pasir pesisir yang unik di Bantul dan menjadi lokasi aktivitas papan selancar pasir.', -8.015386, 110.315644, 'gumuk-pasir.jpg'),
-(2, 'Pantai Indrayanti', 'Tepus, Gunungkidul', 15000, 20000, 'Pantai berpasir putih di pesisir Gunungkidul dengan air laut jernih dan fasilitas rumah makan tepi pantai.', -8.150583, 110.613022, 'pantai-indrayanti.jpg'),
-(2, 'Pantai Pok Tunggal', 'Tepus, Gunungkidul', 15000, 20000, 'Pantai berpasir putih di Gunungkidul yang dikenal dengan pohon duras di pinggir pantai dan tebing kapur.', -8.149421, 110.577244, 'pok-tunggal.jpg'),
-(2, 'Pantai Wediombo', 'Jepitu, Girisubo, Gunungkidul', 10000, 15000, 'Pantai selatan Gunungkidul berbentuk teluk dengan pasir putih, batu karang, dan suasana alami.', -8.187718, 110.678831, 'pantai-wediombo.jpg'),
+(2, 'Pantai Indrayanti', 'Tepus, Gunungkidul', 15000, NULL, 'Pantai berpasir putih di pesisir Gunungkidul dengan air laut jernih dan fasilitas rumah makan tepi pantai.', -8.150583, 110.613022, 'pantai-indrayanti.jpg'),
+(2, 'Pantai Pok Tunggal', 'Tepus, Gunungkidul', 8000, NULL, 'Pantai berpasir putih di Gunungkidul yang dikenal dengan pohon duras di pinggir pantai dan tebing kapur.', -8.149421, 110.577244, 'pok-tunggal.jpg'),
+(2, 'Pantai Wediombo', 'Jepitu, Girisubo, Gunungkidul', 8000, NULL, 'Pantai selatan Gunungkidul berbentuk teluk dengan pasir putih, batu karang, dan suasana alami.', -8.187718, 110.678831, 'pantai-wediombo.jpg'),
 (3, 'Air Terjun Sri Gethuk', 'Bleberan, Playen, Gunungkidul', 20000, 30000, 'Air terjun di aliran Sungai Oyo, Gunungkidul, dengan suasana tebing alami dan akses wisata yang khas.', -7.893556, 110.547194, 'sri-gethuk.jpg');
 
 -- ===== Data lanjutan destinasi batch pertama =====
@@ -405,6 +405,8 @@ CREATE TABLE IF NOT EXISTS percobaan_akses (
 -- ===== Destinasi batch ketiga (20 destinasi) =====
 -- category_id: 1 Budaya | 2 Pantai | 3 Alam | 4 Viral | 5 Keluarga | 6 Belanja
 -- tag dipisah koma tanpa spasi. Foto belum diisi, jadi kartu memakai monogram kategori.
+-- Harga pantai Gunungkidul memakai tarif retribusi Perda No. 9/2023 + asuransi Rp500 per orang
+-- (sekali masuk, tanpa beda hari kerja/akhir pekan): Rp14.500 -> 15.000, Rp7.500 -> 8.000, Rp4.500 -> 5.000.
 INSERT INTO destinations (
     category_id, nama, lokasi, wilayah, deskripsi, harga_tiket, harga_maks, jam_buka, hari_tutup, tag, latitude, longitude
 ) VALUES
@@ -434,7 +436,7 @@ INSERT INTO destinations (
  15000, NULL, '24 jam', NULL, 'keluarga', -8.1289460, 110.5491790),
 (2, 'Pantai Nglambor', 'Purwodadi, Tepus, Gunungkidul', 'Gunungkidul',
  'Pantai berpasir putih dengan air jernih dan terumbu karang dangkal yang cocok untuk snorkeling pemula. Sewa alat snorkel dan pemandu tersedia di lokasi.',
- 6000, 10000, '06.00 - 18.00', NULL, 'hidden-gem', -8.1823450, 110.6792500),
+ 5000, NULL, '06.00 - 18.00', NULL, 'hidden-gem', -8.1823450, 110.6792500),
 (2, 'Pantai Goa Cemara', 'Tirtohargo, Kretek, Bantul', 'Bantul',
  'Pantai landai berpasir putih dengan deretan cemara udang dan laguna tenang, populer untuk camping dan piknik keluarga. Tiket kendaraan dihitung terpisah dari tiket orang.',
  15000, NULL, '24 jam', NULL, 'keluarga', -8.0000460, 110.2508810),
