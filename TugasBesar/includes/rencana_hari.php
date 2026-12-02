@@ -29,7 +29,8 @@ $jumlah_item = count($blok["item"]);
                 <?php echo $awalan_hari; ?>
                 <label for="durasi-hari-<?php echo (int) $h; ?>" class="kecil"
                     title="Isi lama kunjungan yang sama untuk semua destinasi hari ini; kosongkan untuk kembali ke batas atas bawaan kategori.">Lama di lokasi semua destinasi</label>
-                <input type="number" id="durasi-hari-<?php echo (int) $h; ?>" name="durasi_hari" min="0" max="720" step="15" placeholder="menit" />
+                <input type="number" id="durasi-hari-<?php echo (int) $h; ?>" name="durasi_hari" min="0" max="720" step="15" placeholder="0" />
+                <span class="kecil">mnt</span>
                 <button type="submit" name="aksi" value="durasi_hari" class="btn-kecil">Samakan</button>
             </div>
         </form>
