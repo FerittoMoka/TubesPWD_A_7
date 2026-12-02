@@ -2,6 +2,7 @@
 require_once "../config/koneksi.php";
 require_once "../includes/auth.php";
 require_once "../includes/csrf.php";
+require_once "../config/konfigurasi.php";
 require_once "../includes/keamanan.php";
 
 $pesan = "";

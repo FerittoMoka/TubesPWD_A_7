@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . "/../includes/init.php";
+require_once __DIR__ . "/../config/konfigurasi.php";
 require_once __DIR__ . "/../includes/mood.php";
 require_once __DIR__ . "/../includes/jam_buka.php";
 require_once __DIR__ . "/../includes/galeri.php";
