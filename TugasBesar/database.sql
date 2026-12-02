@@ -86,6 +86,8 @@ CREATE TABLE favorites (
 -- Kategori: 1 Budaya, 2 Pantai, 3 Alam, 4 Viral, 5 Keluarga, 6 Belanja
 INSERT INTO categories (nama) VALUES ('Budaya'), ('Pantai'), ('Alam'), ('Viral'), ('Keluarga'), ('Belanja');
 
+-- Harga tiket Gunungkidul non-pantai: Gua Pindul = retribusi Perda 9/2023 Rp9.500 + asuransi Rp500
+-- (paket cave tubing terpisah); Sri Gethuk Rp15.000 dan Nglanggeran Rp15.000/20.000 = tarif loket pengelola desa wisata.
 INSERT INTO destinations (category_id, nama, lokasi, deskripsi, harga_tiket, harga_maks, jam_buka, latitude, longitude) VALUES
 (1, 'Candi Prambanan', 'Jl. Raya Solo - Yogyakarta, Kranggan, Prambanan, Sleman',
  'Kompleks candi Hindu terbesar di Indonesia yang dibangun pada abad ke-9 dan diakui UNESCO sebagai warisan dunia. Harga di sini untuk wisatawan nusantara (WNI).',
@@ -230,7 +232,7 @@ INSERT INTO destinations (
 (2, 'Pantai Indrayanti', 'Tepus, Gunungkidul', 15000, NULL, 'Pantai berpasir putih di pesisir Gunungkidul dengan air laut jernih dan fasilitas rumah makan tepi pantai.', -8.150583, 110.613022, 'pantai-indrayanti.jpg'),
 (2, 'Pantai Pok Tunggal', 'Tepus, Gunungkidul', 8000, NULL, 'Pantai berpasir putih di Gunungkidul yang dikenal dengan pohon duras di pinggir pantai dan tebing kapur.', -8.149421, 110.577244, 'pok-tunggal.jpg'),
 (2, 'Pantai Wediombo', 'Jepitu, Girisubo, Gunungkidul', 8000, NULL, 'Pantai selatan Gunungkidul berbentuk teluk dengan pasir putih, batu karang, dan suasana alami.', -8.187718, 110.678831, 'pantai-wediombo.jpg'),
-(3, 'Air Terjun Sri Gethuk', 'Bleberan, Playen, Gunungkidul', 20000, 30000, 'Air terjun di aliran Sungai Oyo, Gunungkidul, dengan suasana tebing alami dan akses wisata yang khas.', -7.893556, 110.547194, 'sri-gethuk.jpg');
+(3, 'Air Terjun Sri Gethuk', 'Bleberan, Playen, Gunungkidul', 15000, NULL, 'Air terjun di aliran Sungai Oyo, Gunungkidul, dengan suasana tebing alami dan akses wisata yang khas.', -7.893556, 110.547194, 'sri-gethuk.jpg');
 
 -- ===== Data lanjutan destinasi batch pertama =====
 -- Baris kembar di batch kedua (Keraton, Malioboro, Gembira Loka, Hutan Pinus, Parangtritis,
@@ -251,7 +253,7 @@ UPDATE destinations SET category_id = 3, harga_tiket = 10000, harga_maks = 15000
 UPDATE destinations SET harga_tiket = 5000, harga_maks = 10000, jam_buka = '06.00 - 18.00',
        latitude = -7.926798, longitude = 110.431775, foto = 'pinus-mangunan.jpg'
  WHERE nama = 'Hutan Pinus Mangunan';
-UPDATE destinations SET harga_tiket = 50000, harga_maks = 100000, jam_buka = '07.00 - 17.00',
+UPDATE destinations SET harga_tiket = 10000, harga_maks = NULL, jam_buka = '07.00 - 17.00',
        latitude = -7.928848, longitude = 110.646336, foto = 'goa-pindul.jpg'
  WHERE nama = 'Goa Pindul';
 UPDATE destinations SET harga_tiket = 60000, harga_maks = 75000, jam_buka = '08.00 - 16.00',
