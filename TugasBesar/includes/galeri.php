@@ -33,6 +33,7 @@ if (!function_exists("pastikan_galeri_destinasi")) {
         return $siap;
     }
 }
+require_once __DIR__ . "/../config/konfigurasi.php";
 
 if (!function_exists("simpan_gambar_teroptimasi")) {
     /*
@@ -145,6 +146,7 @@ if (!function_exists("simpan_galeri_upload")) {
                 continue;
             }
 
+            // Gambar selalu disimpan sebagai JPEG oleh simpan_gambar_teroptimasi, jadi ekstensi selalu .jpg
             $nama_file = "destinasi-" . $dest_id . "-" . bin2hex(random_bytes(6)) . ".jpg";
             if (!simpan_gambar_teroptimasi($tmp, $folder . "/" . $nama_file, UPLOAD_MAX_LEBAR_GAMBAR, UPLOAD_KUALITAS_JPEG)) {
                 $hasil["galat"][] = basename((string) $nama_asli) . ": foto gagal disimpan.";

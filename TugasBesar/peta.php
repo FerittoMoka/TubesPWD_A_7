@@ -127,6 +127,8 @@ $csrf_peta = sudah_login() ? generate_csrf_token() : "";
 require_once __DIR__ . "/includes/header.php";
 ?>
 <link rel="stylesheet" type="text/css" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" type="text/css" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+<link rel="stylesheet" type="text/css" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
 
 <div class="peta-split">
     <aside class="peta-panel-kiri">
@@ -191,6 +193,7 @@ require_once __DIR__ . "/includes/header.php";
 </div>
 
 <script type="text/javascript" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="text/javascript" src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script type="text/javascript" src="<?php echo e(url_aset("assets/js/rute-bersama.js")); ?>"></script>
 <script type="text/javascript">
 //<![CDATA[
@@ -269,7 +272,7 @@ require_once __DIR__ . "/includes/header.php";
     if (btnLokasi) {
         btnLokasi.addEventListener("click", function () {
             if (!window.DolanLokasi) {
-                setStatusLokasi("Modul lokasi belum siap. Muat ulang halaman lalu coba lagi.", "error");
+                setStatusLokasi("GPS belum tersedia. Gunakan tombol 'Tandai' untuk masukkan koordinat manual, atau klik peta untuk menandai posisi.", "info");
                 return;
             }
             window.DolanLokasi.cari({
@@ -326,7 +329,7 @@ require_once __DIR__ . "/includes/header.php";
 
     var katAktif = 0;
     var markerMap = {};
-    var layerPOI = L.layerGroup().addTo(peta);
+    var layerPOI = L.markerClusterGroup({ spiderfyOnMaxZoom: true, showCoverageOnHover: true, zoomToBoundsOnClick: true }).addTo(peta);
     var layerRute = L.layerGroup().addTo(peta);
 
     /* Pane + gaya garis rute untuk peta ini (bawaan modul). */
@@ -363,7 +366,11 @@ require_once __DIR__ . "/includes/header.php";
                 '<div class="poi-popup-meta"><span class="label">' + esc(d.kategori) + '</span> ' + badge + '</div>' +
                 '<h4>' + esc(d.nama) + '</h4>' +
                 '<p class="kecil">' + esc(d.lokasi) + '</p>' +
-                '<div class="poi-popup-info">&#9733; ' + esc(d.rating) + ' &middot; <strong>' + esc(d.harga) + '</strong><br /><span class="kecil">' + esc(d.jam) + '</span></div>' +
+                '<div class="poi-popup-info">' +
+                    '<span class="poi-rating">&#9733; ' + esc(d.rating) + '</span>' +
+                    '&middot; <strong>' + esc(d.harga) + '</strong>' +
+                    '<br /><span class="kecil">' + esc(d.jam) + '</span>' +
+                '</div>' +
                 '<div class="poi-popup-aksi">' +
                     '<a class="tombol btn-kecil-peta" href="' + esc(d.url) + '">Lihat Detail</a>' +
                     tombolRencana +
@@ -423,9 +430,17 @@ require_once __DIR__ . "/includes/header.php";
             daftarEl.appendChild(card);
         });
 
-        if (hitungEl) { hitungEl.textContent = "Menampilkan " + grup.length + " destinasi"; }
-        if (grup.length > 0 && !lewatiFit) {
-            peta.fitBounds(L.featureGroup(grup).getBounds().pad(0.12));
+        if (hitungEl) {
+            var count = layerPOI.getLayerCount();
+            hitungEl.textContent = "Menampilkan " + count + " destinasi" + (count === 0 && katAktif > 0 ? " (filter tidak menemukan hasil)" : "");
+        }
+        if (layerPOI.getLayers().length > 0 && !lewatiFit) {
+            peta.fitBounds(L.featureGroup(layerPOI.getLayers()).getBounds().pad(0.12));
+        } else if (count === 0 && katAktif > 0) {
+            /* Tampilkan pesan "tidak ada hasil" di daftar saat filter menghasilkan nol hasil */
+            if (daftarEl) {
+                daftarEl.innerHTML = '<p class="kecil text-terangguh">Destinasi dengan kategori ini tidak ditemukan.</p>';
+            }
         }
     }
 
@@ -901,6 +916,21 @@ require_once __DIR__ . "/includes/header.php";
             Array.prototype.forEach.call(filterKat.querySelectorAll("button"), function (b) { b.classList.remove("aktif"); });
             btn.classList.add("aktif");
             render();
+        });
+
+        /* Keyboard accessibility: Enter/Space activates filter chips */
+        Array.prototype.forEach.call(filterKat.querySelectorAll("button"), function (b) {
+            b.setAttribute("role", "button");
+            b.setAttribute("tabindex", "0");
+            b.addEventListener("keydown", function (e) {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    var existing = filterKat.querySelector("button.aktif");
+                    if (existing && existing !== b) { existing.classList.remove("aktif"); }
+                    b.classList.toggle("aktif", !b.classList.contains("aktif"));
+                    render();
+                }
+            });
         });
     }
 

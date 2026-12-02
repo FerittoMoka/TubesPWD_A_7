@@ -82,6 +82,7 @@ img { max-width: 100%; }
 .label { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: var(--pasir); color: var(--soga-gelap); }
 .rating { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; }
 .redup { font-weight: 400; opacity: .7; }
+.text-terangguh { opacity: .6; }
 .bintang { width: 14px; height: 14px; display: inline-block; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23C5A15A' d='M12 2l3.1 6.6 7.2.9-5.3 5 1.4 7.2L12 18.1 5.6 21.7 7 14.5 1.7 9.5l7.2-.9z'/%3E%3C/svg%3E") center / contain no-repeat; }
 .tombol { position: relative; overflow: hidden; display: inline-block; background: var(--emas); color: var(--kakao); padding: 10px 22px; border: 0; border-radius: 999px; font: 600 14px var(--font-isi); text-decoration: none; cursor: pointer; transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease; }
 .tombol:hover { background: #D4B168; transform: translateY(-2px); box-shadow: 0 8px 18px rgba(56,39,31,.25); }
