@@ -4,6 +4,14 @@ function e($teks) {
     return htmlspecialchars((string) $teks, ENT_QUOTES, "UTF-8");
 }
 
+/* URL aset dengan penanda versi dari waktu ubah berkas, supaya perubahan CSS
+   langsung terpakai walau browser pengguna masih menyimpan salinan lama. */
+function url_aset($path) {
+    $relatif = ltrim((string) $path, "/");
+    $ubah = @filemtime(dirname(__DIR__) . "/" . $relatif);
+    return BASE_URL . $relatif . ($ubah ? "?v=" . $ubah : "");
+}
+
 function rupiah($angka) {
     return ((int) $angka === 0) ? "Gratis" : "Rp " . number_format($angka, 0, ",", ".");
 }
