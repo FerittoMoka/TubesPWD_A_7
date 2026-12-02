@@ -20,7 +20,17 @@ $jumlah_item = count($blok["item"]);
                 <label for="jam-hari-<?php echo (int) $h; ?>">Mulai pukul</label>
                 <input type="time" id="jam-hari-<?php echo (int) $h; ?>" name="jam_mulai" value="<?php echo e(jam_input($jad["mulai"])); ?>" step="300" />
                 <button type="submit" name="aksi" value="jam_hari" class="btn-kecil">Atur jam</button>
-                <span class="kecil"><?php echo $jumlah_item; ?> destinasi &middot; &plusmn; <?php echo e(jam_ringkas($jad["menit_kunjungan"])); ?> jam di lokasi<?php if ($jad["menit_jalan"] > 0) { ?> &middot; <?php echo (int) $jad["menit_jalan"]; ?> menit perjalanan<?php } ?></span>
+                <span class="kecil"><?php echo $jumlah_item; ?> destinasi &middot; <span title="Perkiraan batas atas: lama kunjungan isian Anda bila diisi, selain itu batas atas estimasi kategori.">&plusmn; <?php echo e(jam_ringkas($jad["menit_kunjungan"])); ?> jam di lokasi</span><?php if ($jad["menit_jalan"] > 0) { ?> &middot; <?php echo (int) $jad["menit_jalan"]; ?> menit perjalanan<?php } ?></span>
+            </div>
+        </form>
+        <form method="post" action="rencana.php" class="jadwal-hari tidak-dicetak">
+            <div class="inline">
+                <?php echo rencana_hidden($csrf_token, $orang, 0); ?>
+                <input type="hidden" name="hari" value="<?php echo (int) $h; ?>" />
+                <label for="durasi-hari-<?php echo (int) $h; ?>" class="kecil"
+                    title="Isi lama kunjungan yang sama untuk semua destinasi hari ini; kosongkan untuk kembali ke batas atas bawaan kategori.">Lama di lokasi semua destinasi</label>
+                <input type="number" id="durasi-hari-<?php echo (int) $h; ?>" name="durasi_hari" min="0" max="720" step="15" placeholder="menit" />
+                <button type="submit" name="aksi" value="durasi_hari" class="btn-kecil">Samakan</button>
             </div>
         </form>
         <?php
@@ -66,7 +76,7 @@ $jumlah_item = count($blok["item"]);
                             <div class="inline">
                                 <?php echo rencana_hidden($csrf_token, $orang, $r["id"]); ?>
                                 <label class="kecil" for="durasi-<?php echo (int) $r["id"]; ?>"
-                                    title="Kosongkan untuk memakai bawaan kategori (<?php echo (int) $durasi_bawaan_min; ?>&ndash;<?php echo (int) $durasi_bawaan_maks; ?> menit)">Lama di lokasi</label>
+                                    title="Kosongkan untuk memakai batas atas bawaan kategori (<?php echo (int) $durasi_bawaan_min; ?>&ndash;<?php echo (int) $durasi_bawaan_maks; ?> menit)">Lama di lokasi</label>
                                 <input type="number" id="durasi-<?php echo (int) $r["id"]; ?>" name="durasi" min="0" max="720" step="15"
                                     value="<?php echo !empty($r["durasi_menit"]) ? (int) $r["durasi_menit"] : ""; ?>"
                                     placeholder="<?php echo (int) $durasi_bawaan_min; ?>" />

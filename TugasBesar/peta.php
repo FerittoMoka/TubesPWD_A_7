@@ -493,23 +493,32 @@ require_once __DIR__ . "/includes/header.php";
     }
 
     /* Jam tiba tiap pos dari jam mulai + leg yang sudah tergambar, jadi ikut berubah
-       saat titik awal diganti. Aturannya sama dengan susun_jadwal_hari() di server. */
+       saat titik awal diganti. Aturannya sama dengan susun_jadwal_hari() di server:
+       pos berikutnya berangkat dari durasi_maks (batas atas) pos sebelumnya. */
     function waktuHari(g) {
         var waktu = jamMulaiHari[g.hari] || 480;
         var legs = legsHari[g.hari] || [];
         var geser = asalRute ? 0 : -1;
         var tiba = [];
+        var kunjungan = 0;
         g.item.forEach(function (it, i) {
             var leg = legs[i + geser];
             waktu += leg ? leg.menit : 0;
             tiba.push(waktu);
+            kunjungan += it.durasi_maks || 0;
             waktu += it.durasi_maks || 0;
         });
         var akhir = waktu;
         if (tiba.length > 0) {
             akhir = tiba[tiba.length - 1] + (g.item[g.item.length - 1].durasi_maks || 0);
         }
-        return { tiba: tiba, selesai: akhir };
+        return { tiba: tiba, selesai: akhir, kunjungan: kunjungan };
+    }
+
+    /* Durasi ringkas gaya halaman Rencana: 240 -> "4", 210 -> "3,5". */
+    function jamRingkas(menit) {
+        var m = Number(menit) || 0;
+        return (m % 60 === 0) ? String(m / 60) : formatAngka(m / 60, 1);
     }
 
     /* Rencana dikelompokkan per hari; item tanpa hari dianggap hari 1. */
@@ -618,6 +627,7 @@ require_once __DIR__ . "/includes/header.php";
             var waktu = waktuHari(g);
             var li = document.createElement("li");
             li.innerHTML = "<strong>Hari " + g.hari + "</strong> &middot; " + g.item.length + " destinasi";
+            if (g.item.length > 0) { li.innerHTML += " &middot; &plusmn; " + jamRingkas(waktu.kunjungan) + " jam di lokasi"; }
             if (asalRute) { li.innerHTML += " &middot; dari " + esc(asalRute.nama); }
             if (titikHari(g).length < 2) {
                 li.innerHTML += " &middot; perlu minimal dua untuk rute";

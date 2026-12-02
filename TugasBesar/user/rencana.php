@@ -220,6 +220,44 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         exit;
     }
 
+    /* Samakan lama kunjungan semua destinasi aktif pada satu hari; 0/kosong = ikut kategori.
+       Aksi ini tidak memakai satu id item, jadi diproses sebelum pencarian $wid. */
+    if ($aksi === "durasi_hari") {
+        $hari_durasi = (int) ($_POST["hari"] ?? 0);
+        $menit_hari = (int) ($_POST["durasi_hari"] ?? 0);
+        if ($menit_hari < 0) { $menit_hari = 0; }
+        if ($menit_hari > 720) {
+            $_SESSION["rencana_pesan"] = array("error", "Lama kunjungan maksimal 720 menit (12 jam).");
+        } elseif ($hari_durasi < 1 || $hari_durasi > $maks_hari) {
+            $_SESSION["rencana_pesan"] = array("error", "Hari yang dipilih tidak valid.");
+        } else {
+            if ($menit_hari > 0 && $menit_hari < 15) { $menit_hari = 15; }
+            $st = mysqli_prepare($conn, "SELECT COUNT(*) AS n FROM wishlists w JOIN destinations d ON d.id = w.destination_id
+                WHERE w.user_id = ? AND w.hari_ke = ? AND d.status = 'aktif'");
+            mysqli_stmt_bind_param($st, "ii", $uid, $hari_durasi);
+            mysqli_stmt_execute($st);
+            $n_hari = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($st))["n"] ?? 0);
+            mysqli_stmt_close($st);
+            if ($n_hari === 0) {
+                $_SESSION["rencana_pesan"] = array("error", "Belum ada destinasi di hari ke-" . $hari_durasi . ".");
+            } else {
+                $nilai_hari = $menit_hari > 0 ? $menit_hari : null;
+                simpan_snapshot_rencana($conn, $uid, "durasi");
+                $up = mysqli_prepare($conn, "UPDATE wishlists w JOIN destinations d ON d.id = w.destination_id
+                    SET w.durasi_menit = ? WHERE w.user_id = ? AND w.hari_ke = ? AND d.status = 'aktif'");
+                mysqli_stmt_bind_param($up, "iii", $nilai_hari, $uid, $hari_durasi);
+                mysqli_stmt_execute($up);
+                mysqli_stmt_close($up);
+                tandai_rencana_berubah($conn, $uid);
+                $_SESSION["rencana_pesan"] = array("sukses", $menit_hari > 0
+                    ? "Lama kunjungan hari ke-" . $hari_durasi . " disamakan: " . $menit_hari . " menit untuk " . $n_hari . " destinasi."
+                    : "Lama kunjungan " . $n_hari . " destinasi hari ke-" . $hari_durasi . " kembali mengikuti kategori.");
+            }
+        }
+        header("Location: " . $kembali);
+        exit;
+    }
+
     $wid  = (int) ($_POST["id"] ?? 0);
 
     $st = mysqli_prepare($conn, "SELECT hari_ke FROM wishlists WHERE id = ? AND user_id = ? LIMIT 1");

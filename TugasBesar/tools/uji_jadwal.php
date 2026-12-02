@@ -229,5 +229,30 @@ $data2["jadwal"][1] = susun_jadwal_hari($ics_items, 480, info_hari("2026-12-05",
 $ics2 = buat_ics_rencana($data2);
 cek("ics: UID tidak berubah saat id wishlist berubah", strpos($ics2, "UID:dolan-item-u7-d1@dolanjogja") !== false);
 
+/* Basis durasi pada ekspor: DTEND memakai batas atas kategori, dan isian pengguna menggantikannya. */
+$ics_kategori = array(
+    item_uji(8, $dekat[0], $dekat[1], "Kategori A", 0),
+    item_uji(9, $dekat[0], $dekat[1], "Kategori B", 0),
+);
+$jad_kategori = susun_jadwal_hari($ics_kategori, 480, info_hari("2026-12-05", 1));
+$data_kategori = $data;
+$data_kategori["hari"] = array(1 => array("item" => $ics_kategori));
+$data_kategori["jadwal"] = array(1 => $jad_kategori);
+$ics_kategori_teks = buat_ics_rencana($data_kategori);
+$kategori_kedua = $jad_kategori["item"][1];
+cek("ics: DTSTART kunjungan kategori = jam tiba jadwal",
+    strpos($ics_kategori_teks, "DTSTART:" . ics_waktu_utc("2026-12-05", $kategori_kedua["tiba"])) !== false);
+cek("ics: DTEND kunjungan kategori memakai batas atas",
+    $kategori_kedua["pulang"] - $kategori_kedua["tiba"] === 120
+    && strpos($ics_kategori_teks, "DTEND:" . ics_waktu_utc("2026-12-05", $kategori_kedua["pulang"])) !== false,
+    "durasi=" . ($kategori_kedua["pulang"] - $kategori_kedua["tiba"]));
+$isian_ics = array(item_uji(10, $dekat[0], $dekat[1], "Isian", 45));
+$jad_isian = susun_jadwal_hari($isian_ics, 480, info_hari("2026-12-05", 1));
+$data_isian = $data;
+$data_isian["hari"] = array(1 => array("item" => $isian_ics));
+$data_isian["jadwal"] = array(1 => $jad_isian);
+cek("ics: durasi isian pengguna dipakai di DTEND",
+    strpos(buat_ics_rencana($data_isian), "DTEND:" . ics_waktu_utc("2026-12-05", 480 + 45)) !== false);
+
 echo "\n" . ($jumlah - $gagal) . "/" . $jumlah . " pemeriksaan lolos.\n";
 exit($gagal === 0 ? 0 : 1);
