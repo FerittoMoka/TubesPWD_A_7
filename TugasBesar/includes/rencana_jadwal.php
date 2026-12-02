@@ -584,7 +584,7 @@ function peringatan_jam_buka_rute($conn, $uid) {
         $item = array();
         foreach ($daftar as $r) {
             /* durasi_menit isian pengguna ikut dihitung, sama seperti halaman Rencana dan panel peta;
-               bila kosong, susun_jadwal_hari() memakai rentang durasi kategori. */
+               bila kosong, susun_jadwal_hari() memakai batas atas rentang kategori. */
             $r["latitude"] = (float) $r["latitude"];
             $r["longitude"] = (float) $r["longitude"];
             $item[] = $r;

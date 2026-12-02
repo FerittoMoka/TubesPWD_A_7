@@ -109,6 +109,14 @@ foreach (array(
     cek($nama_cek . ": kueri memilih durasi isian pengguna",
         strpos($kolom[1] ?? "", "w.durasi_menit") !== false, json_encode($kolom[1] ?? ""));
 }
+/* Panel peta menghitung jam tiba dari leg + durasi, jadi basisnya harus batas atas seperti
+   susun_jadwal_hari() di server: pos berikutnya berangkat dari durasi_maks, bukan durasi_min. */
+preg_match('/function waktuHari\(g\).*?\n    \}/s', file_get_contents(__DIR__ . "/../peta.php"), $waktu_hari);
+$badan_waktu = $waktu_hari[0] ?? "";
+cek("panel peta: waktuHari berangkat dari durasi_maks",
+    strpos($badan_waktu, "waktu += it.durasi_maks") !== false
+    && strpos($badan_waktu, "waktu += it.durasi_min") === false,
+    $badan_waktu === "" ? "fungsi waktuHari tidak ditemukan" : preg_replace('/\s+/', ' ', substr($badan_waktu, 0, 160)));
 
 /* ---------- Saring perjalanan (dipakai Mode Perjalanan dan .ics) ---------- */
 $blok = array("item" => $dua);
