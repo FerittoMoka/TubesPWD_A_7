@@ -490,7 +490,7 @@ require_once __DIR__ . "/../includes/header.php";
                     <span>Total keseluruhan: <strong id="total-gabungan"><?php echo e(rencana_harga($total_min * $orang, $total_maks * $orang)); ?></strong></span>
                     <span>Patungan per orang: <strong id="patungan-orang"><?php echo e(rencana_harga($total_min, $total_maks)); ?></strong></span>
                 </div>
-                <p class="kecil">Perkiraan dari data harga tiket; harga bisa berbeda saat hari libur. Belum termasuk transportasi dan makan. Jadwal memakai estimasi durasi kunjungan per kategori dan waktu tempuh rute jalan (OSRM/OpenStreetMap).</p>
+                <p class="kecil">Perkiraan dari data harga tiket; harga bisa berbeda saat hari libur. Belum termasuk transportasi dan makan. Jadwal memakai lama kunjungan isian Anda (bila kosong, batas atas estimasi kategori) dan waktu tempuh rute jalan (OSRM/OpenStreetMap).</p>
                 <div class="rencana-aksi tidak-dicetak">
                     <button type="button" class="tombol" onclick="cetakRencana();">Cetak</button>
                     <button type="button" class="tombol tombol-garis" onclick="salinRingkasan();">Salin ringkasan</button>

@@ -83,8 +83,18 @@ cek("durasi isian: pulang pos 1 memakai isian pengguna",
     $durasi_kustom["item"][0]["pulang"] === 780 && $durasi_bawaan["item"][0]["pulang"] === 600,
     "kustom=" . $durasi_kustom["item"][0]["pulang"] . " bawaan=" . $durasi_bawaan["item"][0]["pulang"]);
 cek("durasi isian menggeser jam tiba pos berikutnya",
-    $durasi_kustom["item"][1]["tiba"] === 780 && $durasi_bawaan["item"][1]["tiba"] === 570,
+    $durasi_kustom["item"][1]["tiba"] === 780 && $durasi_bawaan["item"][1]["tiba"] === 600,
     "kustom=" . $durasi_kustom["item"][1]["tiba"] . " bawaan=" . $durasi_bawaan["item"][1]["tiba"]);
+/* Satu basis batas atas: selesai - mulai selalu sama dengan perjalanan + waktu di lokasi,
+   termasuk saat durasi masih rentang kategori dan ada waktu tempuh. */
+$campur = susun_jadwal_hari(array(
+    item_uji(32, $dekat[0], $dekat[1], "Kategori dekat", 0),
+    item_uji(33, $jauh[0], $jauh[1], "Kategori jauh", 0),
+), 480);
+cek("jadwal: selesai - mulai = perjalanan + waktu di lokasi",
+    $campur["menit_jalan"] > 0
+    && ($campur["selesai"] - $campur["mulai"]) === ($campur["menit_jalan"] + $campur["menit_kunjungan"]),
+    "span=" . ($campur["selesai"] - $campur["mulai"]) . " jumlah=" . ($campur["menit_jalan"] + $campur["menit_kunjungan"]));
 cek("durasi isian memicu peringatan jam buka", ada_catatan($durasi_kustom["item"][1]["catatan"], "di luar jam buka"),
     json_encode($durasi_kustom["item"][1]["catatan"]));
 cek("tanpa durasi isian: rentang kategori tidak memicu peringatan", count($durasi_bawaan["item"][1]["catatan"]) === 0,

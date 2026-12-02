@@ -313,7 +313,9 @@ function catatan_jam_buka($teks_jam, $tiba, $pulang) {
    $asal = titik awal opsional dari ambil_asal_rencana(); bila ada, perjalanan dari titik awal
    dihitung sebagai leg pertama sehingga jam tiba dan jarak sama dengan rute di peta.
    Jarak dan waktu tempuh diambil dari cache rute OSRM (sama dengan angka di peta); haversine
-   dengan asumsi 30 km/jam hanya dipakai bila rute jalan tidak tersedia. */
+   dengan asumsi 30 km/jam hanya dipakai bila rute jalan tidak tersedia.
+   Satu basis durasi: kunjungan memakai batas atas (dmax), jadi pos berikutnya berangkat dari
+   jam selesai pos sebelumnya dan selesai - mulai = menit_jalan + menit_kunjungan. */
 function susun_jadwal_hari($items, $mulai, $hari = null, $conn = null, $asal = null) {
     $pekan = $hari ? (int) $hari["pekan"] : 0;
     $asal = asal_berkoordinat($asal);
@@ -356,7 +358,7 @@ function susun_jadwal_hari($items, $mulai, $hari = null, $conn = null, $asal = n
         $waktu += $menit_jalan;
 
         list($dmin, $dmax) = durasi_kunjungan_menit($it["kategori"] ?? "");
-        /* Isian pengguna menggantikan rentang kategori, termasuk untuk jam selesai. */
+        /* Isian pengguna menggantikan rentang kategori, sehingga dmin = dmax = isian. */
         $durasi_khusus = isset($it["durasi_menit"]) ? (int) $it["durasi_menit"] : 0;
         if ($durasi_khusus > 0) { $dmin = $durasi_khusus; $dmax = $durasi_khusus; }
         $tiba = $waktu;
@@ -380,8 +382,10 @@ function susun_jadwal_hari($items, $mulai, $hari = null, $conn = null, $asal = n
         );
         $jadwal["km"] += $km;
         $jadwal["menit_jalan"] += $menit_jalan;
-        $jadwal["menit_kunjungan"] += $dmin;
-        $waktu = $tiba + $dmin;
+        /* Batas atas dipakai untuk total waktu di lokasi dan keberangkatan pos berikutnya,
+           sama dengan "selesai ±" dan peringatan jam tutup di baris ini. */
+        $jadwal["menit_kunjungan"] += $dmax;
+        $waktu = $tiba + $dmax;
         $sebelum = $it;
     }
 

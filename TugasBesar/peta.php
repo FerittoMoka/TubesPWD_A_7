@@ -503,7 +503,7 @@ require_once __DIR__ . "/includes/header.php";
             var leg = legs[i + geser];
             waktu += leg ? leg.menit : 0;
             tiba.push(waktu);
-            waktu += it.durasi_min || 0;
+            waktu += it.durasi_maks || 0;
         });
         var akhir = waktu;
         if (tiba.length > 0) {

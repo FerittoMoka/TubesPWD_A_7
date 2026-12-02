@@ -436,8 +436,8 @@ function buat_ics_rencana($data, $lewati = array(), $hari = 0, $conn = null) {
                 $baris[] = "SEQUENCE:" . $urutan;
                 $baris[] = "DTSTART:" . ics_waktu_utc($jad["tanggal"], $j["tiba"] - $j["menit_jalan"]);
                 $baris[] = "DTEND:" . ics_waktu_utc($jad["tanggal"], $j["tiba"]);
-                /* Perjalanan bisa tumpang tindih dengan jam selesai kunjungan (rentang durasi), jadi
-                   tidak ditandai sebagai waktu sibuk di kalender. */
+                /* Blok perjalanan hanya perkiraan (waktu tempuh OSRM bisa berubah), jadi tidak
+                   ditandai sebagai waktu sibuk di kalender. */
                 $baris[] = "TRANSP:TRANSPARENT";
                 $baris[] = "SUMMARY:" . ics_escape("Perjalanan ke " . $r["nama"]);
                 if ($r["latitude"] !== null && $r["longitude"] !== null) {
