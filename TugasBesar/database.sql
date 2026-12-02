@@ -405,9 +405,9 @@ CREATE TABLE IF NOT EXISTS percobaan_akses (
 -- ===== Destinasi batch ketiga (20 destinasi) =====
 -- category_id: 1 Budaya | 2 Pantai | 3 Alam | 4 Viral | 5 Keluarga | 6 Belanja
 -- tag dipisah koma tanpa spasi. Foto belum diisi, jadi kartu memakai monogram kategori.
-INSERT INTO destinations
-    (category_id, nama, lokasi, wilayah, deskripsi, harga_tiket, harga_maks, jam_buka, hari_tutup, tag, latitude, longitude)
-VALUES
+INSERT INTO destinations (
+    category_id, nama, lokasi, wilayah, deskripsi, harga_tiket, harga_maks, jam_buka, hari_tutup, tag, latitude, longitude
+) VALUES
 (1, 'Candi Plaosan', 'Jl. Raya Solo - Yogyakarta, Bugisan, Prambanan, Sleman', 'Sleman',
  'Candi Buddha abad ke-9 yang berdiri berpasangan di tengah sawah, dikenal karena relief dan arca Dhyani Buddha yang masih utuh. Suasananya lebih sepi daripada Prambanan sehingga cocok untuk berfoto dan menikmati sore.',
  10000, NULL, '08.00 - 17.00', NULL, 'keluarga', -7.7407780, 110.5046750),
