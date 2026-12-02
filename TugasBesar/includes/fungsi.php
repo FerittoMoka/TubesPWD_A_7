@@ -185,14 +185,19 @@ function jumlah_foto_galeri($id) {
 /* Estimasi durasi kunjungan (menit) berdasarkan kategori: array(minimum, maksimum).
    Satu sumber untuk teks strip info praktis maupun jadwal Rencana Dolan. */
 function durasi_kunjungan_menit($kategori) {
+    $min = config('durasi.min', DURASI_MIN_DEFAULT);
+    $max = config('durasi.max', DURASI_MAX_DEFAULT);
     $k = strtolower(trim((string) $kategori));
+
+    // Gunakan konfigurasi default jika kategori tidak spesifik
     if (strpos($k, "budaya") !== false) { return array(90, 120); }
     if (strpos($k, "pantai") !== false) { return array(120, 180); }
     if (strpos($k, "alam") !== false) { return array(120, 180); }
     if (strpos($k, "viral") !== false) { return array(90, 120); }
     if (strpos($k, "keluarga") !== false) { return array(180, 240); }
     if (strpos($k, "belanja") !== false) { return array(60, 120); }
-    return array(90, 120);
+
+    return array($min, $max);
 }
 
 /* Angka jam ringkas untuk teks, mis. 90 menit menjadi "1,5". */

@@ -122,7 +122,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             $pesan_galeri = "";
             if ($hasil_galeri["jumlah"] > 0) {
-                $pesan_galeri = " " . (int) $hasil_galeri["jumlah"] . " foto galeri ditambahkan.";
+                $pesan_galeri = " " . (int) $hasil_galeri["jumlah"] . " foto galeri ditambahkan (maks. " . UPLOAD_MAX_FOTO_GALERI_JUMLAH . ").";
             }
             foreach ($hasil_galeri["galat"] as $galat_foto) {
                 $pesan_galeri .= " " . $galat_foto;
@@ -222,12 +222,12 @@ header_web($id ? "Edit Destinasi" : "Tambah Destinasi");
     <?php } else { ?>
     <p class="muted kecil">Belum ada foto galeri untuk destinasi ini.</p>
     <?php } ?>
-    <label for="galeri_foto">Tambah foto galeri (bisa banyak sekaligus, JPG/PNG/WEBP, maks. 5 MB per foto)</label>
+    <label for="galeri_foto">Tambah foto galeri (bisa banyak sekaligus, JPG/PNG/WEBP, maks. <?php echo UPLOAD_MAX_FOTO_GALERI / 1024 / 1024; ?> MB per foto, maks. <?php echo UPLOAD_MAX_FOTO_GALERI_JUMLAH; ?> foto)</label>
     <input type="file" id="galeri_foto" name="galeri_foto[]" multiple="multiple" accept="image/jpeg,image/png,image/webp" />
     <label for="galeri_keterangan">Keterangan untuk foto baru (opsional)</label>
     <input type="text" id="galeri_keterangan" name="galeri_keterangan" maxlength="150" placeholder="mis. Area pelataran utama" />
 
-    <label for="input-foto">Foto destinasi (JPG/PNG/WEBP, maks. 2 MB)</label>
+    <label for="input-foto">Foto destinasi (JPG/PNG/WEBP, maks. <?php echo UPLOAD_MAX_FOTO_DESTINASI / 1024 / 1024; ?> MB)</label>
     <?php if (!empty($d["foto"])) { ?>
     <img class="preview" src="<?php echo foto_src("destinasi", $d["foto"]); ?>" alt="Foto saat ini" width="220" height="150" />
     <label class="cek"><input type="checkbox" name="hapus_foto" value="1" /> Hapus foto saat ini</label>

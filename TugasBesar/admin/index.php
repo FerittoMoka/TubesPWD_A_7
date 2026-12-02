@@ -60,7 +60,7 @@ $bagi_kunjungan = (int) $conn->query("SELECT COALESCE(SUM(jumlah_buka),0) n FROM
 $bagi_teratas = $conn->query("SELECT b.jumlah_buka, b.terakhir_diakses, b.kedaluwarsa, u.username, u.id AS uid
         FROM rencana_bagi b JOIN users u ON u.id = b.user_id
         ORDER BY b.jumlah_buka DESC, b.terakhir_diakses DESC LIMIT 5");
-$log_admin = ambil_log_admin($conn, 8);
+$log_admin = ambil_log_admin($conn, ADMIN_LOG_LIMIT_DEFAULT);
 
 $stat = array(
     "Pengguna"  => hitung($conn, "users"),

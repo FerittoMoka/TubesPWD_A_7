@@ -89,7 +89,7 @@ function hapus_percobaan($conn, $kunci) {
 
 /* ---------- Masuk & daftar ---------- */
 
-/* Maksimal 6 percobaan per akun dan 20 per alamat IP dalam 15 menit. */
+/* Maksimal percobaan login per akun dan IP - ambil dari config. */
 function kunci_percobaan_login($login) {
     $akun = mb_strtolower(trim((string) $login), "UTF-8");
     return array("masuk-akun:" . substr($akun, 0, 80), "masuk-ip:" . ip_pengunjung());
@@ -97,19 +97,19 @@ function kunci_percobaan_login($login) {
 
 function batas_percobaan_login($conn, $login) {
     list($akun, $ip) = kunci_percobaan_login($login);
-    if (terlalu_banyak_percobaan($conn, $akun, 6, 900)) {
-        return sisa_kunci_percobaan($conn, $akun, 6, 900);
+    if (terlalu_banyak_percobaan($conn, $akun, RATE_LOGIN_MAX_AKUN, RATE_LOGIN_WINDOW_SECONDS)) {
+        return sisa_kunci_percobaan($conn, $akun, RATE_LOGIN_MAX_AKUN, RATE_LOGIN_WINDOW_SECONDS);
     }
-    if (terlalu_banyak_percobaan($conn, $ip, 20, 900)) {
-        return sisa_kunci_percobaan($conn, $ip, 20, 900);
+    if (terlalu_banyak_percobaan($conn, $ip, RATE_LOGIN_MAX_IP, RATE_LOGIN_WINDOW_SECONDS)) {
+        return sisa_kunci_percobaan($conn, $ip, RATE_LOGIN_MAX_IP, RATE_LOGIN_WINDOW_SECONDS);
     }
     return 0;
 }
 
 function catat_gagal_login($conn, $login) {
     list($akun, $ip) = kunci_percobaan_login($login);
-    catat_percobaan($conn, $akun, 900);
-    catat_percobaan($conn, $ip, 900);
+    catat_percobaan($conn, $akun, RATE_LOGIN_WINDOW_SECONDS);
+    catat_percobaan($conn, $ip, RATE_LOGIN_WINDOW_SECONDS);
 }
 
 function reset_percobaan_login($conn, $login) {
@@ -118,13 +118,13 @@ function reset_percobaan_login($conn, $login) {
     hapus_percobaan($conn, $ip);
 }
 
-/* Maksimal 5 pendaftaran per alamat IP dalam satu jam. */
+/* Maksimal pendaftaran per alamat IP - ambil dari config. */
 function batas_percobaan_daftar($conn) {
-    return terlalu_banyak_percobaan($conn, "daftar-ip:" . ip_pengunjung(), 5, 3600);
+    return terlalu_banyak_percobaan($conn, "daftar-ip:" . ip_pengunjung(), RATE_REGISTER_MAX_IP, RATE_REGISTER_WINDOW_SECONDS);
 }
 
 function catat_percobaan_daftar($conn) {
-    catat_percobaan($conn, "daftar-ip:" . ip_pengunjung(), 3600);
+    catat_percobaan($conn, "daftar-ip:" . ip_pengunjung(), RATE_REGISTER_WINDOW_SECONDS);
 }
 
 /* Teks bantuan untuk pesan terkunci, mis. "Coba lagi dalam 12 menit." */
@@ -148,9 +148,9 @@ function catat_log_admin($conn, $uid, $aksi, $detail = "") {
     return (bool) $ok;
 }
 
-function ambil_log_admin($conn, $batas = 8) {
+function ambil_log_admin($conn, $batas = ADMIN_LOG_LIMIT_DEFAULT) {
     pastikan_keamanan_tabel($conn);
-    $batas = max(1, min(50, (int) $batas));
+    $batas = max(1, min(ADMIN_LOG_LIMIT_MAX, (int) $batas));
     $hasil = array();
     $q = @mysqli_query($conn, "SELECT l.aksi, l.detail, l.dibuat, u.username
         FROM log_admin l LEFT JOIN users u ON u.id = l.user_id

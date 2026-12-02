@@ -1,5 +1,6 @@
 <?php
 require_once "../config/koneksi.php";
+require_once "../config/konfigurasi.php";
 require_once "../includes/auth.php";
 require_once "../includes/csrf.php";
 cek_login();
@@ -52,14 +53,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     } else {
                         $size = (int) $_FILES["foto"]["size"];
                         $tipe = mime_content_type($_FILES["foto"]["tmp_name"]);
-                        $tipe_valid = array("image/jpeg", "image/png", "image/webp");
-                        if ($size > 2097152 || !in_array($tipe, $tipe_valid, true)) {
-                            $pesan = "Foto harus JPG, PNG, atau WEBP maksimal 2 MB.";
+                        if (!validasi_ukuran_upload($size, 'profil') || !validasi_tipe_upload($tipe)) {
+                            $pesan = "Foto harus JPG, PNG, atau WEBP maksimal " . (UPLOAD_MAX_FOTO_PROFIL / 1024 / 1024) . " MB.";
                             $jenis_pesan = "error";
                         } else {
-                            // Ekstensi ditentukan dari tipe file yang terverifikasi, bukan dari nama kiriman pengguna
-                            $peta_ext = array("image/jpeg" => "jpg", "image/png" => "png", "image/webp" => "webp");
-                            $ext = $peta_ext[$tipe];
+                            $ext = ekstensi_dari_mime($tipe);
                             $foto_baru = "user_" . $user_id . "_" . time() . "." . $ext;
                             $folder = "../assets/uploads/profil";
                             if (!is_dir($folder)) {
@@ -176,24 +174,6 @@ if ($q_rev) {
 }
 
 $daftar_favorit = array();
-
-$wilayah_diy = array("Kota Yogyakarta", "Sleman", "Bantul", "Gunungkidul", "Kulon Progo");
-$wilayah_terjelajah = array();
-foreach ($riwayat_ulasan as $ru) {
-    foreach ($wilayah_diy as $wd) {
-        if (stripos((string) ($ru["lokasi_destinasi"] ?? ""), $wd) !== false) {
-            $wilayah_terjelajah[$wd] = true;
-        }
-    }
-}
-foreach ($daftar_favorit as $df) {
-    foreach ($wilayah_diy as $wd) {
-        if (stripos((string) ($df["lokasi"] ?? ""), $wd) !== false) {
-            $wilayah_terjelajah[$wd] = true;
-        }
-    }
-}
-
 $q_fav = mysqli_prepare(
     $conn,
     "SELECT d.id, d.nama, d.lokasi, d.foto, d.harga_tiket, d.harga_maks, c.nama AS kategori
@@ -220,61 +200,27 @@ if ($q_rcn) {
     mysqli_stmt_close($q_rcn);
 }
 
+$wilayah_diy = WILAYAH_DIY;
+$wilayah_terjelajah = array();
+foreach ($riwayat_ulasan as $ru) {
+    foreach ($wilayah_diy as $wd) {
+        if (stripos((string) ($ru["lokasi_destinasi"] ?? ""), $wd) !== false) {
+            $wilayah_terjelajah[$wd] = true;
+        }
+    }
+}
+foreach ($daftar_favorit as $df) {
+    foreach ($wilayah_diy as $wd) {
+        if (stripos((string) ($df["lokasi"] ?? ""), $wd) !== false) {
+            $wilayah_terjelajah[$wd] = true;
+        }
+    }
+}
 $jml_ulasan = count($riwayat_ulasan);
 
-$daftar_favorit = array();
-$q_fav = mysqli_prepare(
-    $conn,
-    "SELECT d.id, d.nama, d.lokasi, d.foto, d.harga_tiket, d.harga_maks, c.nama AS kategori
-     FROM favorites f
-     JOIN destinations d ON f.destination_id = d.id
-     JOIN categories c ON d.category_id = c.id
-     WHERE f.user_id = ?
-     ORDER BY f.created_at DESC"
-);
-if ($q_fav) {
-    mysqli_stmt_bind_param($q_fav, "i", $user_id);
-    mysqli_stmt_execute($q_fav);
-    $daftar_favorit = mysqli_fetch_all(mysqli_stmt_get_result($q_fav), MYSQLI_ASSOC);
-    mysqli_stmt_close($q_fav);
-}
-$jml_favorit = count($daftar_favorit);
-
-$jml_rencana = 0;
-$q_rcn = mysqli_prepare($conn, "SELECT COUNT(*) AS n FROM wishlists WHERE user_id = ?");
-if ($q_rcn) {
-    mysqli_stmt_bind_param($q_rcn, "i", $user_id);
-    mysqli_stmt_execute($q_rcn);
-    $jml_rencana = (int) mysqli_fetch_assoc(mysqli_stmt_get_result($q_rcn))["n"];
-    mysqli_stmt_close($q_rcn);
-}
-
-$wilayah_diy = array("Kota Yogyakarta", "Sleman", "Bantul", "Gunungkidul", "Kulon Progo");
-$wilayah_terjelajah = array();
-foreach ($riwayat_ulasan as $ru) {
-    foreach ($wilayah_diy as $wd) {
-        if (stripos((string) ($ru["lokasi_destinasi"] ?? ""), $wd) !== false) {
-            $wilayah_terjelajah[$wd] = true;
-        }
-    }
-}
-foreach ($daftar_favorit as $df) {
-    foreach ($wilayah_diy as $wd) {
-        if (stripos((string) ($df["lokasi"] ?? ""), $wd) !== false) {
-            $wilayah_terjelajah[$wd] = true;
-        }
-    }
-}
-if ($jml_ulasan === 0) {
-    $badge_traveler = "Wisatawan Baru";
-    $badge_kelas = "badge-baru";
-} elseif ($jml_ulasan <= 3) {
-    $badge_traveler = "Penjelajah Jogja";
-    $badge_kelas = "badge-penjelajah";
-} else {
-    $badge_traveler = "Duta Wisata Istimewa";
-    $badge_kelas = "badge-duta";
-}
+$badge_info = badge_traveler_info($jml_ulasan);
+$badge_traveler = $badge_info['label'];
+$badge_kelas = $badge_info['kelas'];
 
 $inisial = mb_strtoupper(mb_substr(trim($user["nama_lengkap"] ?: $user["username"]), 0, 1, "UTF-8"), "UTF-8");
 $tgl_gabung = !empty($user["created_at"]) ? date("d M Y", strtotime($user["created_at"])) : "-";

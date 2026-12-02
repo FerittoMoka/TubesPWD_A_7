@@ -6,9 +6,9 @@
 // Bentuk hasil sama dengan jawaban rute.php:
 // array("garis" => [[lat, lng], ...], "km" => float, "menit" => int, "legs" => [["km", "menit"], ...])
 
-/* Umur pakai hasil OSRM sebelum dianggap basi dan diambil ulang (hari).
+/* Umur pakai hasil OSRM sebelum dianggap basi dan diambil ulang (detik).
    Tanpa batas umur, waktu tempuh bisa membeku pada hasil lama saat kondisi jalan berubah. */
-if (!defined("RUTE_CACHE_UMUR_HARI")) { define("RUTE_CACHE_UMUR_HARI", 14); }
+if (!defined("ROUTE_CACHE_TTL_SECONDS")) { define("ROUTE_CACHE_TTL_SECONDS", 86400); }
 
 /* Tabel dibuat sendiri saat pertama dibutuhkan, seperti rencana_hari/rencana_meta. */
 function pastikan_rute_cache($conn) {
@@ -79,11 +79,11 @@ function ambil_rute_cache($conn, $jalur) {
         return null;
     }
     if (!$baris) { return null; }
-    /* Entri yang lebih tua dari RUTE_CACHE_UMUR_HARI dianggap tidak ada: rute_tersimpan()
+    /* Entri yang lebih tua dari ROUTE_CACHE_TTL_SECONDS dianggap tidak ada: rute_tersimpan()
        akan meminta OSRM lagi lalu menyegarkan baris yang sama. Batas bawah 1 hari menjaga
        nilai konfigurasi 0/negatif tidak membuat semua entri basi. */
     $dibuat_ts = (int) ($baris["dibuat_ts"] ?? 0);
-    if ($dibuat_ts <= 0 || $dibuat_ts < time() - (max(1, (int) RUTE_CACHE_UMUR_HARI) * 86400)) { return null; }
+    if ($dibuat_ts <= 0 || $dibuat_ts < time() - max(1, (int) ROUTE_CACHE_TTL_SECONDS)) { return null; }
     $legs = json_decode((string) $baris["legs"], true);
     $garis = json_decode((string) $baris["garis"], true);
     if (!is_array($legs) || !is_array($garis) || count($garis) < 2) { return null; }

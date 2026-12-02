@@ -5,10 +5,12 @@
  * Variabel global yang tersedia setelah file ini dimuat: $conn, dan $USER (setelah wajib_admin()).
  */
 require_once __DIR__ . "/../config/koneksi.php";
+require_once __DIR__ . "/../config/konfigurasi.php";
 require_once __DIR__ . "/auth.php";
 require_once __DIR__ . "/csrf.php";
 require_once __DIR__ . "/pesan.php";
 require_once __DIR__ . "/keamanan.php";
+require_once __DIR__ . "/galeri.php";
 
 if (!function_exists('url')) {
     function url($path = "") { return BASE_URL . ltrim($path, "/"); }
@@ -100,21 +102,33 @@ function _folder_gambar($folder) {
 }
 if (!function_exists('simpan_gambar')) {
     // Mengembalikan array(nama_file | null, pesan_error | null)
+    // Menggunakan GD untuk optimasi gambar (resize max 1280px, JPEG quality 82)
     function simpan_gambar($file, $folder) {
         $folder = _folder_gambar($folder);
         if ($folder === null) { return array(null, "Folder gambar tidak valid."); }
         if (empty($file) || ($file["error"] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) { return array(null, null); }
         if ($file["error"] !== UPLOAD_ERR_OK) { return array(null, "Foto gagal diunggah."); }
-        if ((int) $file["size"] > 2097152) { return array(null, "Foto maksimal 2 MB."); }
 
-        $boleh = array("image/jpeg" => "jpg", "image/png" => "png", "image/webp" => "webp");
+        $maks = ($folder === "profil") ? UPLOAD_MAX_FOTO_PROFIL : UPLOAD_MAX_FOTO_DESTINASI;
+        if ((int) $file["size"] > $maks) {
+            $mb = $maks / 1024 / 1024;
+            return array(null, "Foto maksimal {$mb} MB.");
+        }
+
         $tipe = function_exists("mime_content_type") ? mime_content_type($file["tmp_name"]) : "";
-        if (!isset($boleh[$tipe])) { return array(null, "Foto harus berformat JPG, PNG, atau WEBP."); }
+        if (!validasi_tipe_upload($tipe)) { return array(null, "Foto harus berformat JPG, PNG, atau WEBP."); }
 
         $dir = __DIR__ . "/../assets/uploads/" . $folder;
         if (!is_dir($dir) && !mkdir($dir, 0755, true)) { return array(null, "Folder penyimpanan tidak dapat dibuat."); }
-        $nama = $folder . "_" . bin2hex(random_bytes(8)) . "." . $boleh[$tipe];
-        if (!move_uploaded_file($file["tmp_name"], $dir . "/" . $nama)) { return array(null, "Foto gagal disimpan."); }
+
+        $ext = ekstensi_dari_mime($tipe);
+        $nama = $folder . "_" . bin2hex(random_bytes(8)) . "." . $ext;
+        $tujuan = $dir . "/" . $nama;
+
+        // Optimasi dengan GD
+        if (!simpan_gambar_teroptimasi($file["tmp_name"], $tujuan, UPLOAD_MAX_LEBAR_GAMBAR, UPLOAD_KUALITAS_JPEG)) {
+            return array(null, "Foto gagal disimpan.");
+        }
         return array($nama, null);
     }
 }

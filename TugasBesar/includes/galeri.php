@@ -39,7 +39,7 @@ if (!function_exists("simpan_gambar_teroptimasi")) {
      * Simpan gambar unggahan sebagai JPEG teroptimasi (maks. $maxLebar px).
      * Memakai GD bawaan PHP; bila GD tidak tersedia file disalin apa adanya.
      */
-    function simpan_gambar_teroptimasi($tmp, $tujuan, $maxLebar = 1280, $kualitas = 82) {
+    function simpan_gambar_teroptimasi($tmp, $tujuan, $maxLebar = UPLOAD_MAX_LEBAR_GAMBAR, $kualitas = UPLOAD_KUALITAS_JPEG) {
         if (!is_file($tmp)) { return false; }
 
         if (!function_exists("imagecreatefromjpeg")) {
@@ -122,7 +122,7 @@ if (!function_exists("simpan_galeri_upload")) {
             mysqli_stmt_close($st);
         }
 
-        $batas = 8;
+        $batas = UPLOAD_MAX_FOTO_GALERI_JUMLAH;
         foreach ($nama_list as $i => $nama_asli) {
             if ($hasil["jumlah"] >= $batas) { break; }
 
@@ -132,8 +132,9 @@ if (!function_exists("simpan_galeri_upload")) {
                 $hasil["galat"][] = basename((string) $nama_asli) . ": foto gagal diunggah.";
                 continue;
             }
-            if ((int) ($size_list[$i] ?? 0) > 5242880) {
-                $hasil["galat"][] = basename((string) $nama_asli) . ": ukuran maksimal 5 MB.";
+            if ((int) ($size_list[$i] ?? 0) > UPLOAD_MAX_FOTO_GALERI) {
+                $mb = UPLOAD_MAX_FOTO_GALERI / 1024 / 1024;
+                $hasil["galat"][] = basename((string) $nama_asli) . ": ukuran maksimal {$mb} MB.";
                 continue;
             }
 
@@ -145,7 +146,7 @@ if (!function_exists("simpan_galeri_upload")) {
             }
 
             $nama_file = "destinasi-" . $dest_id . "-" . bin2hex(random_bytes(6)) . ".jpg";
-            if (!simpan_gambar_teroptimasi($tmp, $folder . "/" . $nama_file, 1280, 82)) {
+            if (!simpan_gambar_teroptimasi($tmp, $folder . "/" . $nama_file, UPLOAD_MAX_LEBAR_GAMBAR, UPLOAD_KUALITAS_JPEG)) {
                 $hasil["galat"][] = basename((string) $nama_asli) . ": foto gagal disimpan.";
                 continue;
             }

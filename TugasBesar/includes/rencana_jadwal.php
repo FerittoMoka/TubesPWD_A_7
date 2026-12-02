@@ -311,10 +311,12 @@ function catatan_jam_buka($teks_jam, $tiba, $pulang) {
 /* Batasi lama kunjungan dari form: 0/kosong = ikut kategori, selain itu 15-720 menit.
    Hasil false menandakan nilai di luar batas (dipakai halaman Rencana untuk pesan galat). */
 function menit_kunjungan_dari_form($menit) {
+    $min = config('durasi.min', DURASI_MIN_DEFAULT);
+    $max = config('durasi.max', DURASI_MAX_DEFAULT);
     $menit = (int) $menit;
     if ($menit < 0) { return 0; }
-    if ($menit > 720) { return false; }
-    return ($menit > 0 && $menit < 15) ? 15 : $menit;
+    if ($menit > $max) { return false; }
+    return ($menit > 0 && $menit < $min) ? $min : $menit;
 }
 
 /* Susun jadwal satu hari dari daftar item berurutan.
@@ -820,7 +822,9 @@ function ganti_isi_rencana($conn, $uid, $item, $jam, $tanggal, $asal = null) {
         /* 0/kosong = kembali ke rentang kategori; nilai di luar 15-720 dinormalkan ke NULL
            agar data dari snapshot/salinan tidak memasukkan durasi yang tidak bisa dibuat form. */
         $durasi = (int) ($it["m"] ?? 0);
-        $durasi = ($durasi >= 15 && $durasi <= 720) ? $durasi : null;
+        $min = config('durasi.min', DURASI_MIN_DEFAULT);
+        $max = config('durasi.max', DURASI_MAX_DEFAULT);
+        $durasi = ($durasi >= $min && $durasi <= $max) ? $durasi : null;
         mysqli_stmt_bind_param($ins, "iiiis", $uid, $did, $hari, $urut, $durasi);
         mysqli_stmt_execute($ins);
         $jumlah++;
