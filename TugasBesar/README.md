@@ -9,6 +9,7 @@
 | Nama | NPM | Bagian |
 |-------|----------|-------|
 | Daniel Valentino Y | 250713197 | Register, proses register, bonus |
+| Yusuf Dimas Restu Agung | 250713180 | Fitur login, Update Profil, bonus |
 | Nama | NPM | bagian |
 
 
