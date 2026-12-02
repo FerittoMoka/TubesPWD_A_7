@@ -83,7 +83,13 @@ $js = "var jamMulaiHari = {}, legsHari = {}, asalRute = null;\n"
     . "  return { tiba: w.tiba, selesai: w.selesai, kunjungan: w.kunjungan };\n"
     . "});\n"
     . "console.log(JSON.stringify(hasil));\n";
-$berkas = tempnam(sys_get_temp_dir(), "paritas") . ".js";
+/* tempnam() sudah membuat berkas; nama itu dipakai apa adanya karena Node tidak butuh
+   ekstensi .js, sehingga tidak ada berkas yatim yang tertinggal. */
+$berkas = tempnam(sys_get_temp_dir(), "paritas");
+if ($berkas === false) {
+    echo "LEWAT: berkas sementara tidak bisa dibuat; uji paritas tidak dijalankan.\n";
+    exit(0);
+}
 file_put_contents($berkas, $js);
 $keluaran = shell_exec("node " . escapeshellarg($berkas) . " 2>&1");
 @unlink($berkas);
