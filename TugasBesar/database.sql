@@ -410,64 +410,64 @@ INSERT INTO destinations
 VALUES
 (1, 'Candi Plaosan', 'Jl. Raya Solo - Yogyakarta, Bugisan, Prambanan, Sleman', 'Sleman',
  'Candi Buddha abad ke-9 yang berdiri berpasangan di tengah sawah, dikenal karena relief dan arca Dhyani Buddha yang masih utuh. Suasananya lebih sepi daripada Prambanan sehingga cocok untuk berfoto dan menikmati sore.',
- 10000, 15000, '06.00 - 17.00', NULL, 'keluarga', -7.7424000, 110.5040000),
+ 10000, NULL, '08.00 - 17.00', NULL, 'keluarga', -7.7407780, 110.5046750),
 (1, 'Museum Ullen Sentalu', 'Jl. Boyong, Kaliurang, Pakem, Sleman', 'Sleman',
  'Museum seni dan budaya Jawa yang menyimpan koleksi batik, lukisan, dan kisah keluarga Keraton Mataram. Tur dipandu melewati ruang pamer di bangunan bergaya Eropa di lereng Merapi; tutup setiap Senin.',
- 50000, 100000, '09.00 - 16.00', 'senin', 'keluarga', -7.6297000, 110.4204000),
+ 50000, 100000, '08.30 - 16.30', 'senin', 'keluarga', -7.5976480, 110.4233960),
 (1, 'Monumen Jogja Kembali', 'Jl. Ring Road Utara, Jongkang, Sariharjo, Ngaglik, Sleman', 'Sleman',
  'Monumen berbentuk bambu runcing untuk mengenang Serangan Umum 1 Maret 1949, lengkap dengan diorama dan relief di ruang bawah tanah. Cocok untuk wisata sejarah keluarga; tutup setiap Senin.',
- 10000, 15000, '08.00 - 16.00', 'senin', 'keluarga', -7.7503000, 110.3867000),
+ 15000, NULL, '08.00 - 16.00', 'senin', 'keluarga', -7.7496230, 110.3696340),
 (1, 'Museum Sonobudoyo', 'Jl. Pangurakan No. 6, Ngupasan, Gondomanan, Kota Yogyakarta', 'Kota Yogyakarta',
  'Museum kebudayaan Jawa dengan koleksi wayang, keris, batik, dan gamelan, hanya beberapa langkah dari Alun-Alun Utara. Pertunjukan wayang kulit malam hari memakai tiket terpisah.',
- 10000, 15000, '08.00 - 16.00 (Sabtu-Minggu sampai 20.00)', 'senin', 'keluarga,malam', -7.8003000, 110.3645000),
+ 10000, NULL, '08.00 - 21.00 (tiket terakhir 20.00)', 'senin', 'keluarga,malam', -7.8021360, 110.3637810),
 (1, 'Museum Affandi', 'Jl. Laksda Adisucipto No. 167, Caturtunggal, Depok, Sleman', 'Sleman',
  'Museum pribadi pelukis Affandi dengan galeri berbentuk lengkung, rumah tinggal, dan mobil Austin miliknya. Sketsa dan lukisan asli dipajang rapi di area yang teduh.',
- 30000, NULL, '09.00 - 16.00', NULL, 'keluarga', -7.7839000, 110.3939000),
+ 50000, NULL, '09.00 - 16.00', NULL, 'keluarga', -7.7827540, 110.3963320),
 (2, 'Pantai Timang', 'Purwodadi, Tepus, Gunungkidul', 'Gunungkidul',
  'Pantai berbatu karang di ujung Gunungkidul yang terkenal dengan gondola dan jembatan gantung menuju karang tempat nelayan mencari lobster. Ombaknya besar sehingga tidak disarankan untuk berenang.',
- 10000, NULL, '06.00 - 18.00', NULL, 'sunset', -8.1736000, 110.6789000),
+ 8000, NULL, '06.00 - 18.00', NULL, 'sunset', -8.1756470, 110.6632840),
 (2, 'Pantai Drini', 'Banjarejo, Tanjungsari, Gunungkidul', 'Gunungkidul',
  'Pantai berpasir putih yang menghadap Pulau Drini kecil, dengan laguna tenang di sisi timur yang aman untuk anak-anak. Warung seafood dan area parkir tersedia di sepanjang pantai.',
- 10000, 15000, '24 jam', NULL, 'keluarga', -8.1489000, 110.6076000),
+ 15000, NULL, '24 jam', NULL, 'keluarga', -8.1380970, 110.5783980),
 (2, 'Pantai Baron', 'Kemadang, Tanjungsari, Gunungkidul', 'Gunungkidul',
  'Pantai unik dengan muara sungai bawah tanah dan deretan warung ikan bakar di tepi laguna. Ombaknya kuat, jadi pengunjung diminta tidak mandi terlalu jauh dari bibir pantai.',
- 10000, 15000, '24 jam', NULL, 'keluarga', -8.1294000, 110.5486000),
+ 15000, NULL, '24 jam', NULL, 'keluarga', -8.1289460, 110.5491790),
 (2, 'Pantai Nglambor', 'Purwodadi, Tepus, Gunungkidul', 'Gunungkidul',
  'Pantai berpasir putih dengan air jernih dan terumbu karang dangkal yang cocok untuk snorkeling pemula. Sewa alat snorkel dan pemandu tersedia di lokasi.',
- 10000, 15000, '06.00 - 18.00', NULL, 'hidden-gem', -8.1556000, 110.6280000),
+ 6000, 10000, '06.00 - 18.00', NULL, 'hidden-gem', -8.1823450, 110.6792500),
 (2, 'Pantai Goa Cemara', 'Tirtohargo, Kretek, Bantul', 'Bantul',
  'Pantai landai berpasir putih dengan deretan cemara udang dan laguna tenang, populer untuk camping dan piknik keluarga. Tiket kendaraan dihitung terpisah dari tiket orang.',
- 10000, 15000, '24 jam', NULL, 'keluarga', -7.9866000, 110.3016000),
+ 15000, NULL, '24 jam', NULL, 'keluarga', -8.0000460, 110.2508810),
 (3, 'Goa Jomblang', 'Jetis, Semanu, Gunungkidul', 'Gunungkidul',
  'Gua vertikal sedalam sekitar 60 meter yang terkenal dengan berkas cahaya matahari di dasar gua. Kunjungan memakai paket berpemandu lengkap dengan helm, tali, dan sepatu boot.',
- 450000, 500000, '08.00 - 14.00', NULL, 'hidden-gem', -7.9947000, 110.6383000),
+ 500000, NULL, '08.00 - 14.00', NULL, 'hidden-gem', -8.0286280, 110.6382410),
 (3, 'Hutan Pinus Pengger', 'Terong, Dlingo, Bantul', 'Bantul',
  'Hutan pinus di perbukitan Dlingo dengan gardu pandang dan ayunan di antara pohon tinggi. Tempat favorit untuk menikmati matahari terbenam dan kabut pagi.',
- 10000, 15000, '07.00 - 18.00', NULL, 'sunset,hidden-gem', -7.9297000, 110.4482000),
+ 7000, NULL, '06.00 - 21.00', NULL, 'sunset,hidden-gem', -7.8712040, 110.4595140),
 (3, 'Bukit Panguk Kediwung', 'Mangunan, Dlingo, Bantul', 'Bantul',
  'Bukit di atas lembah Sungai Oyo yang menjadi spot sunrise dengan lautan kabut di pagi hari. Jalan sudah beraspal dan tersedia area parkir serta warung sederhana.',
- 10000, 15000, '05.00 - 18.00', NULL, 'sunrise', -7.9446000, 110.4592000),
+ 10000, 15000, '05.00 - 18.00', NULL, 'sunrise', -7.9597560, 110.4405650),
 (3, 'Gunung Api Purba Nglanggeran', 'Nglanggeran, Patuk, Gunungkidul', 'Gunungkidul',
  'Gunung api purba berusia jutaan tahun dengan jalur pendakian singkat menuju puncak berpanorama tiga kota. Pendakian pagi disarankan untuk berburu sunrise dan menghindari terik.',
- 15000, 20000, '06.00 - 17.00', NULL, 'sunrise', -7.8447000, 110.5489000),
+ 15000, 20000, '24 jam', NULL, 'sunrise', -7.8402680, 110.5436040),
 (3, 'Gua Kiskendo', 'Jatimulyo, Girimulyo, Kulon Progo', 'Kulon Progo',
  'Gua kapur di perbukitan Menoreh dengan stalaktit, stalagmit, dan aliran sungai bawah tanah. Legenda pertarungan Mahesasura membuat gua ini juga dikenal sebagai wisata budaya.',
- 10000, 15000, '08.00 - 16.00', NULL, 'hidden-gem', -7.7467000, 110.1527000),
+ 10000, NULL, '08.00 - 17.00', NULL, 'hidden-gem', -7.7477200, 110.1310000),
 (4, 'HeHa Sky View', 'Patuk, Gunungkidul', 'Gunungkidul',
  'Kafe dan taman di atas bukit Patuk dengan dek pandang luas ke arah Kota Yogyakarta. Paling ramai menjelang senja dan malam; tiket masuk biasanya dapat ditukar minuman.',
- 30000, 50000, '10.00 - 21.00', NULL, 'sunset,malam', -7.8466000, 110.4361000),
-(4, 'Obelix Hills', 'Patuk, Gunungkidul', 'Gunungkidul',
+ 30000, 35000, '10.00 - 21.00 (akhir pekan 08.00)', NULL, 'sunset,malam', -7.8491290, 110.4782250),
+(4, 'Obelix Hills', 'Patuk, Gunungkidul', 'Sleman',
  'Bukit dengan rumah bergaya Eropa, kolam, dan dek panorama di ketinggian Patuk. Banyak spot foto dan kafe dengan pemandangan kota serta matahari terbenam.',
- 20000, 40000, '09.00 - 21.00', NULL, 'sunset,malam', -7.8480000, 110.4370000),
+ 25000, 30000, '10.00 - 19.00 (akhir pekan 08.00)', NULL, 'sunset,malam', -7.8066460, 110.5198030),
 (4, 'The Lost World Castle', 'Petung, Kepuharjo, Cangkringan, Sleman', 'Sleman',
  'Kompleks bangunan bergaya kastel di lereng Merapi dengan latar Gunung Merapi dan taman berbunga. Cocok untuk foto keluarga, tetapi udara di sini cukup dingin pada pagi hari.',
- 40000, 50000, '08.00 - 17.00', NULL, 'keluarga', -7.6116000, 110.4213000),
+ 30000, NULL, '07.00 - 18.00', NULL, 'keluarga', -7.6037960, 110.4512540),
 (5, 'Merapi Park', 'Jl. Kaliurang KM 22, Umbulharjo, Cangkringan, Sleman', 'Sleman',
  'Taman rekreasi keluarga di jalur Kaliurang dengan miniatur landmark dunia, taman bunga, dan area bermain anak. Tiket terusan untuk beberapa wahana tersedia di loket.',
- 30000, 40000, '08.00 - 17.00', NULL, 'keluarga', -7.6210000, 110.4180000),
+ 25000, NULL, '09.00 - 17.00 (akhir pekan 08.30)', NULL, 'keluarga', -7.6209390, 110.4219090),
 (5, 'Hutan Mangrove Baros', 'Tirtohargo, Kretek, Bantul', 'Bantul',
  'Hutan mangrove di pesisir selatan Bantul dengan jembatan kayu melintasi tambak dan menara pandang. Cocok untuk edukasi anak tentang ekosistem pesisir sekaligus menikmati suasana sejuk.',
- 10000, 15000, '07.00 - 17.00', NULL, 'keluarga', -7.9979000, 110.2867000);
+ 10000, 15000, '07.00 - 17.00', NULL, 'keluarga', -8.0024240, 110.2842420);
 
 -- ===== Wilayah destinasi batch pertama & kedua =====
 -- Sebelumnya kolom wilayah hanya diisi untuk sebagian destinasi, sehingga filter wilayah
@@ -488,45 +488,3 @@ UPDATE destinations SET wilayah = 'Bantul' WHERE wilayah IS NULL AND nama IN (
 UPDATE destinations SET wilayah = 'Gunungkidul' WHERE wilayah IS NULL AND nama IN (
     'Pantai Indrayanti', 'Pantai Pok Tunggal', 'Pantai Wediombo', 'Air Terjun Sri Gethuk'
 );
-
--- ===== Koreksi data batch ketiga (harga, jam, hari tutup, koordinat) =====
--- Dibandingkan dengan sumber resmi/pengelola dan Perda retribusi (Gunungkidul No. 9/2023,
--- Bantul No. 6/2023). Koordinat memakai titik OpenStreetMap/Google Maps.
-UPDATE destinations SET harga_tiket = 10000, harga_maks = NULL, jam_buka = '08.00 - 17.00',
-    latitude = -7.7407780, longitude = 110.5046750 WHERE nama = 'Candi Plaosan';
-UPDATE destinations SET jam_buka = '08.30 - 16.30', hari_tutup = 'senin',
-    latitude = -7.5976480, longitude = 110.4233960 WHERE nama = 'Museum Ullen Sentalu';
-UPDATE destinations SET harga_tiket = 15000, harga_maks = NULL, jam_buka = '08.00 - 16.00', hari_tutup = 'senin',
-    latitude = -7.7496230, longitude = 110.3696340 WHERE nama = 'Monumen Jogja Kembali';
-UPDATE destinations SET harga_tiket = 10000, harga_maks = NULL, jam_buka = '08.00 - 21.00 (tiket terakhir 20.00)', hari_tutup = 'senin',
-    latitude = -7.8021360, longitude = 110.3637810 WHERE nama = 'Museum Sonobudoyo';
-UPDATE destinations SET harga_tiket = 50000, harga_maks = NULL, jam_buka = '09.00 - 16.00',
-    latitude = -7.7827540, longitude = 110.3963320 WHERE nama = 'Museum Affandi';
-UPDATE destinations SET harga_tiket = 8000, harga_maks = NULL,
-    latitude = -8.1756470, longitude = 110.6632840 WHERE nama = 'Pantai Timang';
-UPDATE destinations SET harga_tiket = 15000, harga_maks = NULL,
-    latitude = -8.1380970, longitude = 110.5783980 WHERE nama = 'Pantai Drini';
-UPDATE destinations SET harga_tiket = 15000, harga_maks = NULL,
-    latitude = -8.1289460, longitude = 110.5491790 WHERE nama = 'Pantai Baron';
-UPDATE destinations SET harga_tiket = 6000, harga_maks = 10000,
-    latitude = -8.1823450, longitude = 110.6792500 WHERE nama = 'Pantai Nglambor';
-UPDATE destinations SET harga_tiket = 15000, harga_maks = NULL,
-    latitude = -8.0000460, longitude = 110.2508810 WHERE nama = 'Pantai Goa Cemara';
-UPDATE destinations SET harga_tiket = 500000, harga_maks = NULL, jam_buka = '08.00 - 14.00',
-    latitude = -8.0286280, longitude = 110.6382410 WHERE nama = 'Goa Jomblang';
-UPDATE destinations SET harga_tiket = 7000, harga_maks = NULL, jam_buka = '06.00 - 21.00',
-    latitude = -7.8712040, longitude = 110.4595140 WHERE nama = 'Hutan Pinus Pengger';
-UPDATE destinations SET latitude = -7.9597560, longitude = 110.4405650 WHERE nama = 'Bukit Panguk Kediwung';
-UPDATE destinations SET jam_buka = '24 jam',
-    latitude = -7.8402680, longitude = 110.5436040 WHERE nama = 'Gunung Api Purba Nglanggeran';
-UPDATE destinations SET harga_tiket = 10000, harga_maks = NULL, jam_buka = '08.00 - 17.00',
-    latitude = -7.7477200, longitude = 110.1310000 WHERE nama = 'Gua Kiskendo';
-UPDATE destinations SET harga_tiket = 30000, harga_maks = 35000, jam_buka = '10.00 - 21.00 (akhir pekan 08.00)',
-    latitude = -7.8491290, longitude = 110.4782250 WHERE nama = 'HeHa Sky View';
-UPDATE destinations SET harga_tiket = 25000, harga_maks = 30000, jam_buka = '10.00 - 19.00 (akhir pekan 08.00)',
-    wilayah = 'Sleman', latitude = -7.8066460, longitude = 110.5198030 WHERE nama = 'Obelix Hills';
-UPDATE destinations SET harga_tiket = 30000, harga_maks = NULL, jam_buka = '07.00 - 18.00',
-    latitude = -7.6037960, longitude = 110.4512540 WHERE nama = 'The Lost World Castle';
-UPDATE destinations SET harga_tiket = 25000, harga_maks = NULL, jam_buka = '09.00 - 17.00 (akhir pekan 08.30)',
-    latitude = -7.6209390, longitude = 110.4219090 WHERE nama = 'Merapi Park';
-UPDATE destinations SET latitude = -8.0024240, longitude = 110.2842420 WHERE nama = 'Hutan Mangrove Baros';
