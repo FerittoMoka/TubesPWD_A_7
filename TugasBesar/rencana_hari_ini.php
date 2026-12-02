@@ -309,8 +309,8 @@ $tampil_peta = count($titik_hari) > 0;
 
 <?php if ($tampil_peta) { ?>
 <script type="text/javascript" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="text/javascript" src="<?php echo BASE_URL; ?>assets/js/rute-bersama.js"></script>
-<script type="text/javascript" src="<?php echo BASE_URL; ?>assets/js/hari-ini-peta.js"></script>
+<script type="text/javascript" src="<?php echo e(url_aset("assets/js/rute-bersama.js")); ?>"></script>
+<script type="text/javascript" src="<?php echo e(url_aset("assets/js/hari-ini-peta.js")); ?>"></script>
 <script type="text/javascript">
 //<![CDATA[
 if (window.gambarHariIniPeta) {

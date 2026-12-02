@@ -61,6 +61,6 @@ require_once __DIR__ . "/../includes/header.php";
 
         <p class="auth-footer-link">Sudah punya akun? <a href="login.php">Masuk di sini</a></p>
     </div>
-    <script type="text/javascript" src="<?php echo BASE_URL; ?>assets/js/register.js"></script>
+    <script type="text/javascript" src="<?php echo e(url_aset("assets/js/register.js")); ?>"></script>
 </div>
 <?php require_once __DIR__ . "/../includes/footer.php"; ?>

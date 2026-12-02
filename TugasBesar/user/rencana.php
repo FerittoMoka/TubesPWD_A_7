@@ -638,7 +638,7 @@ require_once __DIR__ . "/../includes/header.php";
 </div>
 
 <?php if (count($hari_list) > 0) { ?>
-<script type="text/javascript" src="<?php echo BASE_URL; ?>assets/js/qrcode.js"></script>
+<script type="text/javascript" src="<?php echo e(url_aset("assets/js/qrcode.js")); ?>"></script>
 <?php } ?>
 <script type="text/javascript">
 //<![CDATA[

@@ -555,8 +555,8 @@ $kosong_karena_filter = (!$gagal_muat && $ada_filter && $jml_cocok === 0);
     </div>
 </div>
 
-<script type="text/javascript" src="<?php echo BASE_URL; ?>assets/js/filter-beranda.js"></script>
-<script type="text/javascript" src="<?php echo BASE_URL; ?>assets/js/bandingkan.js"></script>
+<script type="text/javascript" src="<?php echo e(url_aset("assets/js/filter-beranda.js")); ?>"></script>
+<script type="text/javascript" src="<?php echo e(url_aset("assets/js/bandingkan.js")); ?>"></script>
 <script type="text/javascript">
 //<![CDATA[
 (function () {
