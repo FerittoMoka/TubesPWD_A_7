@@ -468,3 +468,23 @@ VALUES
 (5, 'Hutan Mangrove Baros', 'Tirtohargo, Kretek, Bantul', 'Bantul',
  'Hutan mangrove di pesisir selatan Bantul dengan jembatan kayu melintasi tambak dan menara pandang. Cocok untuk edukasi anak tentang ekosistem pesisir sekaligus menikmati suasana sejuk.',
  10000, 15000, '07.00 - 17.00', NULL, 'keluarga', -7.9979000, 110.2867000);
+
+-- ===== Wilayah destinasi batch pertama & kedua =====
+-- Sebelumnya kolom wilayah hanya diisi untuk sebagian destinasi, sehingga filter wilayah
+-- di beranda tidak memunculkan 19 destinasi berikut. Peta tidak memfilter wilayah.
+UPDATE destinations SET wilayah = 'Kota Yogyakarta' WHERE wilayah IS NULL AND nama IN (
+    'Tugu Pal Putih Yogyakarta', 'Taman Sari Yogyakarta', 'Museum Benteng Vredeburg',
+    'Taman Pintar Yogyakarta', 'Pasar Beringharjo', 'Alun-Alun Kidul Yogyakarta'
+);
+UPDATE destinations SET wilayah = 'Sleman' WHERE wilayah IS NULL AND nama IN (
+    'Candi Sambisari', 'Candi Ratu Boko', 'Candi Ijo'
+);
+UPDATE destinations SET wilayah = 'Kulon Progo' WHERE wilayah IS NULL AND nama IN (
+    'Kalibiru', 'Waduk Sermo', 'Pantai Glagah'
+);
+UPDATE destinations SET wilayah = 'Bantul' WHERE wilayah IS NULL AND nama IN (
+    'Kebun Buah Mangunan', 'Puncak Becici', 'Gumuk Pasir Parangkusumo'
+);
+UPDATE destinations SET wilayah = 'Gunungkidul' WHERE wilayah IS NULL AND nama IN (
+    'Pantai Indrayanti', 'Pantai Pok Tunggal', 'Pantai Wediombo', 'Air Terjun Sri Gethuk'
+);
