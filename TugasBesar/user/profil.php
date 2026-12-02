@@ -61,7 +61,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             $foto_baru = "user_" . $user_id . "_" . time() . "." . $ext;
                             $folder = "../assets/uploads/profil";
                             if (!is_dir($folder)) {
-                                mkdir($folder, 0777, true);
+                                mkdir($folder, 0755, true);
                             }
                             if (!move_uploaded_file($_FILES["foto"]["tmp_name"], $folder . "/" . $foto_baru)) {
                                 $foto_baru = null;

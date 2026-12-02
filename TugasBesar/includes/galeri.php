@@ -113,18 +113,18 @@ if (!function_exists("simpan_galeri_upload")) {
         $err_list  = (array) ($files["error"] ?? array());
         $size_list = (array) ($files["size"] ?? array());
 
-        $st = mysqli_prepare($conn, "SELECT COALESCE(MAX(urutan), 0) AS n FROM destination_photos WHERE destination_id = ?");
-        $urutan = 0;
+        $st = mysqli_prepare($conn, "SELECT COUNT(*) AS n FROM destination_photos WHERE destination_id = ?");
+        $jumlah_sekarang = 0;
         if ($st) {
             mysqli_stmt_bind_param($st, "i", $dest_id);
             mysqli_stmt_execute($st);
-            $urutan = (int) mysqli_fetch_assoc(mysqli_stmt_get_result($st))["n"];
+            $jumlah_sekarang = (int) mysqli_fetch_assoc(mysqli_stmt_get_result($st))["n"];
             mysqli_stmt_close($st);
         }
 
         $batas = UPLOAD_MAX_FOTO_GALERI_JUMLAH;
         foreach ($nama_list as $i => $nama_asli) {
-            if ($hasil["jumlah"] >= $batas) { break; }
+            if ($jumlah_sekarang >= $batas) { break; }
 
             $err = (int) ($err_list[$i] ?? UPLOAD_ERR_NO_FILE);
             if ($err === UPLOAD_ERR_NO_FILE) { continue; }
@@ -152,6 +152,7 @@ if (!function_exists("simpan_galeri_upload")) {
             }
 
             $urutan++;
+            $jumlah_sekarang++;
             $st = mysqli_prepare($conn, "INSERT INTO destination_photos (destination_id, nama_file, keterangan, urutan) VALUES (?, ?, ?, ?)");
             if (!$st) {
                 @unlink($folder . "/" . $nama_file);
