@@ -718,7 +718,10 @@ require_once __DIR__ . "/includes/header.php";
         var titik = hitungTitik(grup);
         if (titik.length < 2) { return; }
         var judul = "Rencana Dolan Jogja" + (hariRute > 0 ? " - Hari " + hariRute : "");
-        var xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
+        /* Deklarasi XML dipecah menjadi dua string: pada hosting dengan short_open_tag=On
+           (mis. InfinityFree), tanda buka tag XML di luar blok PHP dibaca sebagai pembuka kode
+           PHP dan memicu parse error. Teks yang dikirim ke browser tetap sama. */
+        var xml = "<" + "?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
             + '<gpx version="1.1" creator="Dolan Jogja" xmlns="http://www.topografix.com/GPX/1/1">\n'
             + "  <metadata><name>" + esc(judul) + "</name></metadata>\n";
         if (asalRute) {
