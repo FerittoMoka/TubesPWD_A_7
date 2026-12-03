@@ -33,7 +33,7 @@ if (!function_exists("pastikan_galeri_destinasi")) {
         return $siap;
     }
 }
-require_once __DIR__ . "../config/konfigurasi.php";
+require_once __DIR__ . __DIR__ . "../config/konfigurasi.php";
 
 if (!function_exists("simpan_gambar_teroptimasi")) {
     /*
@@ -99,7 +99,7 @@ if (!function_exists("simpan_galeri_upload")) {
             return $hasil;
         }
 
-        $folder = __DIR__ . "/../assets/uploads/destinasi/galeri/" . $dest_id;
+        $folder = __DIR__ . "/../../frontend/assets/uploads/destinasi/galeri/" . $dest_id;
         if (!is_dir($folder) && !@mkdir($folder, 0755, true) && !is_dir($folder)) {
             $hasil["galat"][] = "Folder galeri tidak dapat dibuat.";
             return $hasil;
@@ -218,7 +218,7 @@ if (!function_exists("hapus_foto_galeri")) {
         }
 
         $berkas = basename((string) $baris["nama_file"]);
-        $jalur = __DIR__ . "/../assets/uploads/destinasi/galeri/" . $dest_id . "/" . $berkas;
+        $jalur = __DIR__ . "/../../frontend/assets/uploads/destinasi/galeri/" . $dest_id . "/" . $berkas;
         if ($berkas !== "" && is_file($jalur)) { @unlink($jalur); }
         return true;
     }

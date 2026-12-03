@@ -4,8 +4,8 @@
  * Dibangun di atas auth.php, fungsi.php, dan csrf.php milik proyek ini, jadi tidak ada kerangka kedua.
  * Variabel global yang tersedia setelah file ini dimuat: $conn, dan $USER (setelah wajib_admin()).
  */
-require_once __DIR__ . "../config/koneksi.php";
-require_once __DIR__ . "../config/konfigurasi.php";
+require_once __DIR__ . __DIR__ . "../config/koneksi.php";
+require_once __DIR__ . __DIR__ . "../config/konfigurasi.php";
 require_once __DIR__ . "/auth.php";
 require_once __DIR__ . "/csrf.php";
 require_once __DIR__ . "/pesan.php";
@@ -118,7 +118,7 @@ if (!function_exists('simpan_gambar')) {
         $tipe = function_exists("mime_content_type") ? mime_content_type($file["tmp_name"]) : "";
         if (!validasi_tipe_upload($tipe)) { return array(null, "Foto harus berformat JPG, PNG, atau WEBP."); }
 
-        $dir = __DIR__ . "/../assets/uploads/" . $folder;
+        $dir = __DIR__ . "/../../frontend/assets/uploads/" . $folder;
         if (!is_dir($dir) && !mkdir($dir, 0755, true)) { return array(null, "Folder penyimpanan tidak dapat dibuat."); }
 
         $ext = ekstensi_dari_mime($tipe);
@@ -136,7 +136,7 @@ if (!function_exists('hapus_gambar')) {
     function hapus_gambar($folder, $nama) {
         $folder = _folder_gambar($folder);
         if ($folder === null || $nama === null || $nama === "") { return; }
-        $path = __DIR__ . "/../assets/uploads/" . $folder . "/" . basename($nama);
+        $path = __DIR__ . "/../../frontend/assets/uploads/" . $folder . "/" . basename($nama);
         if (is_file($path)) { @unlink($path); }
     }
 }

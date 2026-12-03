@@ -59,7 +59,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         } else {
                             $ext = ekstensi_dari_mime($tipe);
                             $foto_baru = "user_" . $user_id . "_" . time() . "." . $ext;
-                            $folder = "../assets/uploads/profil";
+                            $folder = __DIR__ . "/../assets/uploads/profil";
                             if (!is_dir($folder)) {
                                 mkdir($folder, 0755, true);
                             }
@@ -93,7 +93,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     if (mysqli_stmt_execute($stmt)) {
                         $_SESSION["username"] = $username;
                         if ($foto_baru !== null && !empty($foto_lama) && $foto_lama !== $foto_baru) {
-                            $path_lama = "../assets/uploads/profil/" . basename($foto_lama);
+                            $path_lama = __DIR__ . "/../assets/uploads/profil/" . basename($foto_lama);
                             if (is_file($path_lama)) { @unlink($path_lama); }
                         }
                         $pesan = "Biodata dan foto profil berhasil diperbarui.";

@@ -3,7 +3,7 @@
 /* config() dan konstanta DURASI_* dipakai fungsi di berkas ini dan di rencana_jadwal.php,
    jadi konfigurasi dimuat di sini agar halaman mana pun yang memakai helper ini tidak
    bergantung pada urutan pemuatan berkas pemanggil. */
-require_once __DIR__ . "/../config/konfigurasi.php";
+require_once __DIR__ . "../config/konfigurasi.php";
 
 function e($teks) {
     return htmlspecialchars((string) $teks, ENT_QUOTES, "UTF-8");
@@ -13,7 +13,7 @@ function e($teks) {
    langsung terpakai walau browser pengguna masih menyimpan salinan lama. */
 function url_aset($path) {
     $relatif = ltrim((string) $path, "/");
-    $ubah = @filemtime(dirname(__DIR__) . "/" . $relatif);
+    $ubah = @filemtime(dirname(__DIR__, 2) . "/frontend/" . $relatif);
     return BASE_URL . $relatif . ($ubah ? "?v=" . $ubah : "");
 }
 
@@ -88,7 +88,7 @@ function foto_ada($foto) {
     if ($foto === null || $foto === "") { return false; }
     $berkas = basename((string) $foto);
     if ($berkas === "" || $berkas === "." || $berkas === "..") { return false; }
-    return is_file(__DIR__ . "/../assets/uploads/destinasi/" . $berkas);
+    return is_file(__DIR__ . "/../../frontend/assets/uploads/destinasi/" . $berkas);
 }
 
 /* Kartu monogram tipografi: dipakai saat foto belum diunggah atau file hilang. */
@@ -116,7 +116,7 @@ function galeri_destinasi($id) {
     $hasil = array();
     if ($id <= 0) { return $hasil; }
 
-    $folder = __DIR__ . "/../assets/uploads/destinasi/galeri/" . $id;
+    $folder = __DIR__ . "/../../frontend/assets/uploads/destinasi/galeri/" . $id;
     $url_folder = BASE_URL . "assets/uploads/destinasi/galeri/" . $id . "/";
     $sudah = array();
 

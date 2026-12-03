@@ -36,7 +36,7 @@ if (!function_exists("pastikan_foto_ulasan")) {
 
 if (!function_exists("folder_foto_ulasan")) {
     function folder_foto_ulasan($dest_id) {
-        return __DIR__ . "/../assets/uploads/ulasan/" . (int) $dest_id;
+        return __DIR__ . "/../../frontend/assets/uploads/ulasan/" . (int) $dest_id;
     }
 }
 
