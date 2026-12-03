@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . "/../config/koneksi.php";
+require_once __DIR__ . "../../backend/config/koneksi.php";
 header("Content-Type: application/json; charset=UTF-8");
 
 $tipe = $_GET["tipe"] ?? "";

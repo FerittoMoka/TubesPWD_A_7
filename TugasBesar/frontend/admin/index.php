@@ -1,7 +1,7 @@
 <?php
-require_once __DIR__ . "/../includes/init.php";
-require_once __DIR__ . "/../config/konfigurasi.php";
-require_once __DIR__ . "/../includes/galeri.php";
+require_once __DIR__ . "../../backend/includes/init.php";
+require_once __DIR__ . "../../backend/config/konfigurasi.php";
+require_once __DIR__ . "../../backend/includes/galeri.php";
 wajib_admin();
 pastikan_galeri_destinasi($conn);
 
@@ -54,7 +54,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 function hitung($conn, $tabel) { return (int) $conn->query("SELECT COUNT(*) n FROM " . $tabel)->fetch_assoc()["n"]; }
 /* Ringkasan tautan berbagi: memakai penghitung yang sudah dicatat halaman publik. */
-require_once __DIR__ . "/../includes/rencana_bagi.php";
+require_once __DIR__ . "../../backend/includes/rencana_bagi.php";
 pastikan_rencana_bagi($conn);
 $bagi_aktif = (int) $conn->query("SELECT COUNT(*) n FROM rencana_bagi WHERE kedaluwarsa IS NULL OR kedaluwarsa >= CURDATE()")->fetch_assoc()["n"];
 $bagi_kunjungan = (int) $conn->query("SELECT COALESCE(SUM(jumlah_buka),0) n FROM rencana_bagi")->fetch_assoc()["n"];

@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . "/../config/koneksi.php";
-require_once __DIR__ . "/../includes/auth.php";
+require_once __DIR__ . "../../backend/config/koneksi.php";
+require_once __DIR__ . "../../backend/includes/auth.php";
 
 /*
  * Titik keberangkatan populer. Dipakai tombol pintasan supaya wisatawan
@@ -92,7 +92,7 @@ if (isset($_GET["ajax"])) {
 
 $judul = "Terdekat";
 $menu_aktif = "terdekat";
-require_once __DIR__ . "/../includes/header.php";
+require_once __DIR__ . "../../backend/includes/header.php";
 ?>
 <div class="wadah">
     <div class="halaman-isi">
@@ -295,4 +295,4 @@ require_once __DIR__ . "/../includes/header.php";
 })();
 //]]>
 </script>
-<?php require_once __DIR__ . "/../includes/footer.php"; ?>
+<?php require_once __DIR__ . "../../backend/includes/footer.php"; ?>

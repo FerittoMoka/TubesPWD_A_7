@@ -2,12 +2,12 @@
 // Mode perjalanan: halaman ringkas satu hari rencana untuk dibuka dari HP saat di jalan.
 // Memakai token tautan berbagi yang sama (termasuk gerbang kode akses), hanya-baca,
 // dan tidak mencatat apa pun ke database selain statistik kunjungan tautan.
-require_once __DIR__ . "/config/koneksi.php";
-require_once __DIR__ . "/includes/auth.php";
-require_once __DIR__ . "/includes/csrf.php";
-require_once __DIR__ . "/includes/jam_buka.php";
-require_once __DIR__ . "/includes/rencana_jadwal.php";
-require_once __DIR__ . "/includes/rencana_bagi.php";
+require_once __DIR__ . "../backend/config/koneksi.php";
+require_once __DIR__ . "../backend/includes/auth.php";
+require_once __DIR__ . "../backend/includes/csrf.php";
+require_once __DIR__ . "../backend/includes/jam_buka.php";
+require_once __DIR__ . "../backend/includes/rencana_jadwal.php";
+require_once __DIR__ . "../backend/includes/rencana_bagi.php";
 
 header("X-Robots-Tag: noindex, nofollow");
 header("Referrer-Policy: no-referrer");
@@ -21,7 +21,7 @@ $baris = ambil_baris_bagi($conn, $token);
 if ($baris === null) {
     $judul = "Tautan tidak ditemukan";
     $pesan_tidak_ada = "Tautan ini tidak valid, sudah dimatikan, atau sudah kedaluwarsa.";
-    require __DIR__ . "/includes/bagi_tidak_ada.php";
+    require __DIR__ . "../backend/includes/bagi_tidak_ada.php";
     exit;
 }
 
@@ -35,14 +35,14 @@ if ($kode_terbuka) {
 
 if (!bagi_sudah_terbuka($baris)) {
     $judul = "Mode Perjalanan";
-    require_once __DIR__ . "/includes/header.php";
+    require_once __DIR__ . "../backend/includes/header.php";
     $kode_eyebrow = "Mode perjalanan";
     $kode_aksi = $tautan_halaman;
     $kode_tombol = "Buka";
     $kode_keterangan = ".";
     $kode_tautan = url_rencana_publik($token);
-    require __DIR__ . "/includes/bagi_kode.php";
-    require_once __DIR__ . "/includes/footer.php";
+    require __DIR__ . "../backend/includes/bagi_kode.php";
+    require_once __DIR__ . "../backend/includes/footer.php";
     exit;
 }
 
@@ -56,7 +56,7 @@ $tampil_biaya = (int) $baris["tanpa_biaya"] === 0;
 $hari_tersedia = array_keys($data["hari"]);
 
 $judul = "Mode Perjalanan";
-require_once __DIR__ . "/includes/header.php";
+require_once __DIR__ . "../backend/includes/header.php";
 
 if (count($hari_tersedia) === 0) {
     ?>
@@ -70,7 +70,7 @@ if (count($hari_tersedia) === 0) {
         </div>
     </div>
     <?php
-    require_once __DIR__ . "/includes/footer.php";
+    require_once __DIR__ . "../backend/includes/footer.php";
     exit;
 }
 
@@ -410,4 +410,4 @@ if (window.gambarHariIniPeta) {
 })();
 //]]>
 </script>
-<?php require_once __DIR__ . "/includes/footer.php"; ?>
+<?php require_once __DIR__ . "../backend/includes/footer.php"; ?>

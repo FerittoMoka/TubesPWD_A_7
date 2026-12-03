@@ -1,12 +1,12 @@
 <?php
-require_once __DIR__ . "/../config/koneksi.php";
-require_once __DIR__ . "/../includes/auth.php";
-require_once __DIR__ . "/../includes/csrf.php";
-require_once __DIR__ . "/../includes/pesan.php";
-require_once __DIR__ . "/../includes/jam_buka.php";
-require_once __DIR__ . "/../includes/ulasan_bantuan.php";
-require_once __DIR__ . "/../includes/galeri.php";
-require_once __DIR__ . "/../includes/foto_ulasan.php";
+require_once __DIR__ . "../../backend/config/koneksi.php";
+require_once __DIR__ . "../../backend/includes/auth.php";
+require_once __DIR__ . "../../backend/includes/csrf.php";
+require_once __DIR__ . "../../backend/includes/pesan.php";
+require_once __DIR__ . "../../backend/includes/jam_buka.php";
+require_once __DIR__ . "../../backend/includes/ulasan_bantuan.php";
+require_once __DIR__ . "../../backend/includes/galeri.php";
+require_once __DIR__ . "../../backend/includes/foto_ulasan.php";
 
 $id = (int) ($_GET["id"] ?? 0);
 $st = mysqli_prepare($conn, "SELECT d.*, c.nama AS kategori,
@@ -19,9 +19,9 @@ $d = mysqli_fetch_assoc(mysqli_stmt_get_result($st));
 if (!$d) {
     http_response_code(404);
     $judul = "Tidak ditemukan";
-    require_once __DIR__ . "/../includes/header.php";
+    require_once __DIR__ . "../../backend/includes/header.php";
     echo '<div class="wadah"><div class="halaman-isi"><p class="kosong">Destinasi tidak ditemukan. <a href="' . BASE_URL . 'index.php">Kembali ke beranda</a></p></div></div>';
-    require_once __DIR__ . "/../includes/footer.php";
+    require_once __DIR__ . "../../backend/includes/footer.php";
     exit;
 }
 
@@ -147,7 +147,7 @@ mysqli_stmt_close($st);
 $wl = $_GET["wl"] ?? "";
 
 $judul = $d["nama"];
-require_once __DIR__ . "/../includes/header.php";
+require_once __DIR__ . "../../backend/includes/header.php";
 ?>
 <div class="wadah"><div class="halaman-isi">
     <p class="breadcrumb">
@@ -775,4 +775,4 @@ require_once __DIR__ . "/../includes/header.php";
 //]]>
 </script>
 
-<?php require_once __DIR__ . "/../includes/footer.php"; ?>
+<?php require_once __DIR__ . "../../backend/includes/footer.php"; ?>

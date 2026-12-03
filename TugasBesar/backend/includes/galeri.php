@@ -33,7 +33,7 @@ if (!function_exists("pastikan_galeri_destinasi")) {
         return $siap;
     }
 }
-require_once __DIR__ . "/../config/konfigurasi.php";
+require_once __DIR__ . "../config/konfigurasi.php";
 
 if (!function_exists("simpan_gambar_teroptimasi")) {
     /*

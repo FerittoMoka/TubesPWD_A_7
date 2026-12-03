@@ -1,8 +1,8 @@
 <?php
-require_once "../config/koneksi.php";
-require_once "../config/konfigurasi.php";
-require_once "../includes/auth.php";
-require_once "../includes/csrf.php";
+require_once __DIR__ . "../../backend/config/koneksi.php";
+require_once __DIR__ . "../../backend/config/konfigurasi.php";
+require_once __DIR__ . "../../backend/includes/auth.php";
+require_once __DIR__ . "../../backend/includes/csrf.php";
 cek_login();
 
 $pesan = "";
@@ -229,7 +229,7 @@ $url_foto = !empty($user["foto"]) ? BASE_URL . "assets/uploads/profil/" . e($use
 $csrf_token = generate_csrf_token();
 $judul = "Profil";
 $menu_aktif = "profil";
-require_once "../includes/header.php";
+require_once __DIR__ . "../../backend/includes/header.php";
 ?>
 <div class="wadah">
     <div class="halaman-isi">
@@ -526,4 +526,4 @@ require_once "../includes/header.php";
     });
 })();
 </script>
-<?php require_once "../includes/footer.php"; ?>
+<?php require_once __DIR__ . "../../backend/includes/footer.php"; ?>

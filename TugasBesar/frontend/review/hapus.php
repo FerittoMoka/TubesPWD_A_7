@@ -1,10 +1,10 @@
 <?php
 // Hapus ulasan: hanya pemilik ulasan atau admin
-require_once __DIR__ . "/../config/koneksi.php";
-require_once __DIR__ . "/../includes/auth.php";
-require_once __DIR__ . "/../includes/csrf.php";
-require_once __DIR__ . "/../includes/pesan.php";
-require_once __DIR__ . "/../includes/foto_ulasan.php";
+require_once __DIR__ . "../../backend/config/koneksi.php";
+require_once __DIR__ . "../../backend/includes/auth.php";
+require_once __DIR__ . "../../backend/includes/csrf.php";
+require_once __DIR__ . "../../backend/includes/pesan.php";
+require_once __DIR__ . "../../backend/includes/foto_ulasan.php";
 
 cek_login();
 

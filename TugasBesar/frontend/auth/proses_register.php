@@ -1,9 +1,9 @@
 <?php
-require_once __DIR__ . "/../config/koneksi.php";
-require_once __DIR__ . "/../includes/auth.php";
-require_once __DIR__ . "/../includes/csrf.php";
-require_once __DIR__ . "/../includes/pesan.php";
-require_once __DIR__ . "/../includes/keamanan.php";
+require_once __DIR__ . "../../backend/config/koneksi.php";
+require_once __DIR__ . "../../backend/includes/auth.php";
+require_once __DIR__ . "../../backend/includes/csrf.php";
+require_once __DIR__ . "../../backend/includes/pesan.php";
+require_once __DIR__ . "../../backend/includes/keamanan.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     header("Location: " . BASE_URL . "auth/register.php");

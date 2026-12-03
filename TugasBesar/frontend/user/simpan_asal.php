@@ -3,10 +3,10 @@
 // Token CSRF wajib, seperti toggle_rencana.php; pilihan destinasi dicari ulang di server
 // agar koordinat dan nama tidak bisa dipalsukan dari browser.
 header("Content-Type: application/json; charset=utf-8");
-require_once __DIR__ . "/../config/koneksi.php";
-require_once __DIR__ . "/../includes/auth.php";
-require_once __DIR__ . "/../includes/csrf.php";
-require_once __DIR__ . "/../includes/rencana_jadwal.php";
+require_once __DIR__ . "../../backend/config/koneksi.php";
+require_once __DIR__ . "../../backend/includes/auth.php";
+require_once __DIR__ . "../../backend/includes/csrf.php";
+require_once __DIR__ . "../../backend/includes/rencana_jadwal.php";
 
 function jawab_asal($kode, $data) {
     http_response_code($kode);

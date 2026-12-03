@@ -1,9 +1,9 @@
 <?php
-require_once __DIR__ . "/../config/koneksi.php";
-require_once __DIR__ . "/../includes/auth.php";
-require_once __DIR__ . "/../includes/csrf.php";
-require_once __DIR__ . "/../includes/rencana_jadwal.php";
-require_once __DIR__ . "/../includes/rencana_bagi.php";
+require_once __DIR__ . "../../backend/config/koneksi.php";
+require_once __DIR__ . "../../backend/includes/auth.php";
+require_once __DIR__ . "../../backend/includes/csrf.php";
+require_once __DIR__ . "../../backend/includes/rencana_jadwal.php";
+require_once __DIR__ . "../../backend/includes/rencana_bagi.php";
 cek_login();
 
 $uid = (int) $_SESSION["user_id"];
@@ -402,7 +402,7 @@ function rencana_hidden($token, $orang, $id) {
 
 $judul = "Rencana Dolan";
 $menu_aktif = "rencana";
-require_once __DIR__ . "/../includes/header.php";
+require_once __DIR__ . "../../backend/includes/header.php";
 ?>
 <div class="wadah">
     <div class="halaman-isi">
@@ -626,7 +626,7 @@ require_once __DIR__ . "/../includes/header.php";
             <?php foreach ($hari_list as $h => $blok) {
                 $jad = $jadwal_hari[$h];
                 $bisa_ubah = true;
-                require __DIR__ . "/../includes/rencana_hari.php";
+                require __DIR__ . "../../backend/includes/rencana_hari.php";
             } ?>
 
             <div class="cetak-catatan">
@@ -751,4 +751,4 @@ function salinRingkasan() {
 })();
 //]]>
 </script>
-<?php require_once __DIR__ . "/../includes/footer.php"; ?>
+<?php require_once __DIR__ . "../../backend/includes/footer.php"; ?>

@@ -1,9 +1,9 @@
 <?php
 // Peringatan jam buka untuk panel rute di peta, dihitung hanya saat panel itu dibuka.
 // Balasan JSON: { "peringatan": { "<id destinasi>": ["teks peringatan", ...] } }
-require_once __DIR__ . "/config/koneksi.php";
-require_once __DIR__ . "/includes/auth.php";
-require_once __DIR__ . "/includes/rencana_jadwal.php";
+require_once __DIR__ . "../backend/config/koneksi.php";
+require_once __DIR__ . "../backend/includes/auth.php";
+require_once __DIR__ . "../backend/includes/rencana_jadwal.php";
 
 header("Content-Type: application/json; charset=utf-8");
 header("Cache-Control: private, no-store, max-age=0");

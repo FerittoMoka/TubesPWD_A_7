@@ -1,9 +1,9 @@
 <?php
-require_once "../config/koneksi.php";
-require_once "../includes/auth.php";
-require_once "../includes/csrf.php";
-require_once "../config/konfigurasi.php";
-require_once "../includes/keamanan.php";
+require_once __DIR__ . "../../backend/config/koneksi.php";
+require_once __DIR__ . "../../backend/includes/auth.php";
+require_once __DIR__ . "../../backend/includes/csrf.php";
+require_once __DIR__ . "../../backend/config/konfigurasi.php";
+require_once __DIR__ . "../../backend/includes/keamanan.php";
 
 $pesan = "";
 
@@ -49,7 +49,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 $csrf_token = generate_csrf_token();
 $judul = "Masuk";
-require_once "../includes/header.php";
+require_once __DIR__ . "../../backend/includes/header.php";
 ?>
 <div class="wadah">
     <div class="kotak">
@@ -72,4 +72,4 @@ require_once "../includes/header.php";
         <p>Belum punya akun? <a href="<?php echo BASE_URL; ?>auth/register.php">Daftar</a></p>
     </div>
 </div>
-<?php require_once "../includes/footer.php"; ?>
+<?php require_once __DIR__ . "../../backend/includes/footer.php"; ?>

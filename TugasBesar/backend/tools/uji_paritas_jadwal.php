@@ -6,7 +6,7 @@
    Leg diambil dari hasil server, jadi yang diuji adalah aturan durasi dan urutan pos,
    bukan sumber waktu tempuh. */
 if (!defined("BASE_URL")) { define("BASE_URL", "/"); }
-require_once __DIR__ . "/../includes/rencana_jadwal.php";
+require_once __DIR__ . "../includes/rencana_jadwal.php";
 
 $sumber = (string) @file_get_contents(__DIR__ . "/../peta.php");
 preg_match('/function waktuHari\(g\).*?\n    \}/s', $sumber, $cocok);

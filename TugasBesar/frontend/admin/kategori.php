@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . "/../includes/init.php";
+require_once __DIR__ . "../../backend/includes/init.php";
 wajib_admin();
 
 $edit_id = (int) ($_GET["edit"] ?? 0);

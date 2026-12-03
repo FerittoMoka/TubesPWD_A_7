@@ -1,5 +1,5 @@
 <?php
-require_once "../includes/auth.php";
+require_once __DIR__ . "../../backend/includes/auth.php";
 
 $_SESSION = array();
 

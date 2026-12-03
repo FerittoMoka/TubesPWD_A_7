@@ -1,10 +1,10 @@
 <?php
 // Halaman publik hanya-baca untuk Rencana Dolan yang dibagikan lewat token.
-require_once __DIR__ . "/config/koneksi.php";
-require_once __DIR__ . "/includes/auth.php";
-require_once __DIR__ . "/includes/csrf.php";
-require_once __DIR__ . "/includes/rencana_jadwal.php";
-require_once __DIR__ . "/includes/rencana_bagi.php";
+require_once __DIR__ . "../backend/config/koneksi.php";
+require_once __DIR__ . "../backend/includes/auth.php";
+require_once __DIR__ . "../backend/includes/csrf.php";
+require_once __DIR__ . "../backend/includes/rencana_jadwal.php";
+require_once __DIR__ . "../backend/includes/rencana_bagi.php";
 
 // Halaman ini berisi tautan berbagi: jangan diindeks mesin pencari, dan token
 // di URL tidak boleh ikut terkirim sebagai Referer saat pengunjung pindah halaman.
@@ -20,7 +20,7 @@ $baris = ambil_baris_bagi($conn, $token);
 if ($baris === null) {
     $judul = "Tautan tidak ditemukan";
     $pesan_tidak_ada = "Tautan berbagi ini tidak valid, sudah dimatikan, atau sudah kedaluwarsa.";
-    require __DIR__ . "/includes/bagi_tidak_ada.php";
+    require __DIR__ . "../backend/includes/bagi_tidak_ada.php";
     exit;
 }
 
@@ -54,14 +54,14 @@ if ($kode_terbuka) {
 
 if (!bagi_sudah_terbuka($baris)) {
     $judul = "Rencana Dolan (dibagikan)";
-    require_once __DIR__ . "/includes/header.php";
+    require_once __DIR__ . "../backend/includes/header.php";
     $kode_eyebrow = "Rencana dibagikan";
     $kode_aksi = url_rencana_publik($token);
     $kode_tombol = "Buka rencana";
     $kode_keterangan = ", lalu masukkan di sini. Halaman ini tidak bisa diubah dari sisi pengunjung.";
     $kode_tautan = "";
-    require __DIR__ . "/includes/bagi_kode.php";
-    require_once __DIR__ . "/includes/footer.php";
+    require __DIR__ . "../backend/includes/bagi_kode.php";
+    require_once __DIR__ . "../backend/includes/footer.php";
     exit;
 }
 
@@ -109,7 +109,7 @@ if (!empty($data["asal"])) {
 $tampil_peta = ($peta_titik + ($peta_asal !== null ? 1 : 0)) >= 2;
 
 $judul = "Rencana Dolan (dibagikan)";
-require_once __DIR__ . "/includes/header.php";
+require_once __DIR__ . "../backend/includes/header.php";
 ?>
 <?php if ($tampil_peta) { ?>
 <link rel="stylesheet" type="text/css" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -168,7 +168,7 @@ require_once __DIR__ . "/includes/header.php";
             <?php foreach ($data["hari"] as $h => $blok) {
                 $jad = $data["jadwal"][$h];
                 $bisa_ubah = false;
-                require __DIR__ . "/includes/rencana_hari.php";
+                require __DIR__ . "../backend/includes/rencana_hari.php";
             } ?>
 
             <div class="panel">
@@ -198,4 +198,4 @@ if (window.gambarRutePublik) {
 //]]>
 </script>
 <?php } ?>
-<?php require_once __DIR__ . "/includes/footer.php"; ?>
+<?php require_once __DIR__ . "../backend/includes/footer.php"; ?>
