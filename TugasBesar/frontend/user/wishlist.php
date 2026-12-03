@@ -1,9 +1,9 @@
 <?php
 // Menambah / menghapus destinasi dari wishlist (toggle). Dipanggil dari destinasi/detail.php
-require_once __DIR__ . "../../backend/config/koneksi.php";
-require_once __DIR__ . "../../backend/includes/auth.php";
-require_once __DIR__ . "../../backend/includes/csrf.php";
-require_once __DIR__ . "../../backend/includes/rencana_jadwal.php";
+require_once __DIR__ . "/../../backend/config/koneksi.php";
+require_once __DIR__ . "/../../backend/includes/auth.php";
+require_once __DIR__ . "/../../backend/includes/csrf.php";
+require_once __DIR__ . "/../../backend/includes/rencana_jadwal.php";
 
 cek_login();
 

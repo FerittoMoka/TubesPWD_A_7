@@ -59,18 +59,34 @@
 
 ```
 TugasBesar/
-├── index.php                 beranda
-├── peta.php                  peta interaktif
-├── database.sql              skema + data contoh + akun demo
-├── config/koneksi.php        koneksi MySQL + halaman panduan instalasi
-├── includes/                 header, footer, auth, CSRF, helper (e, harga, foto), dll.
-├── auth/                     register, login, logout, cek ketersediaan username/email
-├── destinasi/                detail destinasi, API get.php, halaman terdekat
-├── review/                   simpan, hapus, vote ulasan
-├── user/                     profil, rencana dolan, favorit, wishlist
-├── admin/                    panel admin (destinasi, kategori, ulasan, pengguna)
-└── assets/                   css, js, dan upload gambar (dibuat otomatis saat unggah)
+├── frontend/                 akar web: isi folder ini yang boleh diakses browser
+│   ├── index.php             beranda
+│   ├── peta.php              peta interaktif
+│   ├── rencana_publik.php    rencana lewat tautan berbagi (token)
+│   ├── rencana_hari_ini.php  mode perjalanan satu hari (token)
+│   ├── rencana_ics.php       ekspor jadwal ke kalender (.ics)
+│   ├── rute.php              API cache rute OSRM
+│   ├── peta_peringatan.php   API peringatan jam buka di sepanjang rute
+│   ├── auth/                 register, login, logout, cek ketersediaan username/email
+│   ├── destinasi/            detail destinasi, API get.php, halaman terdekat
+│   ├── review/               simpan, hapus, vote ulasan
+│   ├── user/                 profil, rencana dolan, favorit, wishlist
+│   ├── admin/                panel admin (destinasi, kategori, ulasan, pengguna, backup)
+│   ├── assets/               css, js, dan upload gambar (dibuat otomatis saat unggah)
+│   └── sw.js                 service worker
+└── backend/                  logika server, tidak dibuka langsung dari browser
+    ├── config/koneksi.php    koneksi MySQL + halaman panduan instalasi
+    ├── config/konfigurasi.php  konstanta aplikasi (upload, rate limit, durasi, badge)
+    ├── includes/             header, footer, auth, CSRF, helper (e, harga, foto), jadwal, galeri
+    ├── database.sql          skema + data contoh + akun demo
+    ├── database_hosting.sql  versi tanpa CREATE DATABASE/USE untuk Impor di hosting
+    ├── tools/                uji_jadwal.php, uji_paritas_jadwal.php, db_kelola.php
+    └── backups/              hasil dump database (ditolak .htaccess)
 ```
+
+- Path yang disebut di dokumen ini relatif terhadap `frontend/` (mis. `admin/backup.php` = `frontend/admin/backup.php`).
+- Saat diunggah ke hosting, isi `frontend/` menjadi isi `htdocs/` dan folder `backend/` diletakkan di dalamnya (`htdocs/backend/`), sehingga `require "../backend/..."` tetap benar.
+- `BASE_URL` dihitung otomatis dari folder `frontend/` (lihat `backend/includes/auth.php`), jadi proyek tetap jalan di subfolder maupun di akar domain.
 
 
 ---

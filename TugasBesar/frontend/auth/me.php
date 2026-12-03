@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . "../../backend/includes/auth.php";
+require_once __DIR__ . "/../../backend/includes/auth.php";
 header("Content-Type: application/json; charset=utf-8");
 
 if (!sudah_login()) { echo json_encode(["login" => false]); exit; }

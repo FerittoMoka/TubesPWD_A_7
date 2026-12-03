@@ -3,8 +3,8 @@
    Jalankan: php tools/uji_jadwal.php
    Tidak memerlukan database: semua data uji dibuat di memori, tanpa query. */
 if (!defined("BASE_URL")) { define("BASE_URL", "/"); }
-require_once __DIR__ . __DIR__ . "../includes/rencana_jadwal.php";
-require_once __DIR__ . __DIR__ . "../includes/rencana_bagi.php";
+require_once __DIR__ . "/../includes/rencana_jadwal.php";
+require_once __DIR__ . "/../includes/rencana_bagi.php";
 
 $gagal = 0;
 $jumlah = 0;

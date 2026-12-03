@@ -2,10 +2,10 @@
 // Ekspor jadwal Rencana Dolan ke kalender (.ics).
 // Bisa lewat tautan berbagi (?token=...) atau langsung oleh pemilik yang sudah masuk.
 // ?langganan=1 menampilkan berkas untuk langganan kalender, bukan unduhan sekali.
-require_once __DIR__ . "../backend/config/koneksi.php";
-require_once __DIR__ . "../backend/includes/auth.php";
-require_once __DIR__ . "../backend/includes/rencana_jadwal.php";
-require_once __DIR__ . "../backend/includes/rencana_bagi.php";
+require_once __DIR__ . "/../backend/config/koneksi.php";
+require_once __DIR__ . "/../backend/includes/auth.php";
+require_once __DIR__ . "/../backend/includes/rencana_jadwal.php";
+require_once __DIR__ . "/../backend/includes/rencana_bagi.php";
 
 pastikan_rencana_hari($conn);
 pastikan_rencana_bagi($conn);

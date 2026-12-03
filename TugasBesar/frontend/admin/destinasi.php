@@ -1,9 +1,9 @@
 <?php
-require_once __DIR__ . "../../backend/includes/init.php";
-require_once __DIR__ . "../../backend/config/konfigurasi.php";
-require_once __DIR__ . "../../backend/includes/mood.php";
-require_once __DIR__ . "../../backend/includes/jam_buka.php";
-require_once __DIR__ . "../../backend/includes/galeri.php";
+require_once __DIR__ . "/../../backend/includes/init.php";
+require_once __DIR__ . "/../../backend/config/konfigurasi.php";
+require_once __DIR__ . "/../../backend/includes/mood.php";
+require_once __DIR__ . "/../../backend/includes/jam_buka.php";
+require_once __DIR__ . "/../../backend/includes/galeri.php";
 wajib_admin();
 pastikan_galeri_destinasi($conn);
 

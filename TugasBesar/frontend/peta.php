@@ -1,9 +1,9 @@
 <?php
-require_once __DIR__ . "../backend/config/koneksi.php";
-require_once __DIR__ . "../backend/includes/auth.php";
-require_once __DIR__ . "../backend/includes/csrf.php";
-require_once __DIR__ . "../backend/includes/jam_buka.php";
-require_once __DIR__ . "../backend/includes/rencana_jadwal.php";
+require_once __DIR__ . "/../backend/config/koneksi.php";
+require_once __DIR__ . "/../backend/includes/auth.php";
+require_once __DIR__ . "/../backend/includes/csrf.php";
+require_once __DIR__ . "/../backend/includes/jam_buka.php";
+require_once __DIR__ . "/../backend/includes/rencana_jadwal.php";
 
 $judul = "Peta Destinasi";
 $menu_aktif = "peta";
@@ -124,7 +124,7 @@ if (sudah_login()) {
 }
 $csrf_peta = sudah_login() ? generate_csrf_token() : "";
 
-require_once __DIR__ . "../backend/includes/header.php";
+require_once __DIR__ . "/../backend/includes/header.php";
 ?>
 <link rel="stylesheet" type="text/css" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="stylesheet" type="text/css" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
@@ -1125,4 +1125,4 @@ require_once __DIR__ . "../backend/includes/header.php";
 })();
 //]]>
 </script>
-<?php require_once __DIR__ . "../backend/includes/footer.php"; ?>
+<?php require_once __DIR__ . "/../backend/includes/footer.php"; ?>

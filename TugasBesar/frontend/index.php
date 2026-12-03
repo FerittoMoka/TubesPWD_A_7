@@ -1,11 +1,11 @@
 <?php
 $judul = "Beranda";
 $menu_aktif = "beranda";
-require_once __DIR__ . "../backend/config/koneksi.php";
-require_once __DIR__ . "../backend/includes/header.php";
-require_once __DIR__ . "../backend/includes/mood.php";
-require_once __DIR__ . "../backend/includes/jam_buka.php";
-require_once __DIR__ . "../backend/includes/pesan.php";
+require_once __DIR__ . "/../backend/config/koneksi.php";
+require_once __DIR__ . "/../backend/includes/header.php";
+require_once __DIR__ . "/../backend/includes/mood.php";
+require_once __DIR__ . "/../backend/includes/jam_buka.php";
+require_once __DIR__ . "/../backend/includes/pesan.php";
 
 /* Baca parameter berisi daftar nilai dipisah koma (mis. ?mood=sunset,malam).
    Mengembalikan array, atau null jika formatnya bukan teks (mis. ?mood[]=a). */
@@ -645,4 +645,4 @@ $kosong_karena_filter = (!$gagal_muat && $ada_filter && $jml_cocok === 0);
 })();
 //]]>
 </script>
-<?php require_once __DIR__ . "../backend/includes/footer.php"; ?>
+<?php require_once __DIR__ . "/../backend/includes/footer.php"; ?>

@@ -1,8 +1,8 @@
 <?php
-require_once __DIR__ . "../../backend/config/koneksi.php";
-require_once __DIR__ . "../../backend/includes/auth.php";
-require_once __DIR__ . "../../backend/includes/csrf.php";
-require_once __DIR__ . "../../backend/includes/pesan.php";
+require_once __DIR__ . "/../../backend/config/koneksi.php";
+require_once __DIR__ . "/../../backend/includes/auth.php";
+require_once __DIR__ . "/../../backend/includes/csrf.php";
+require_once __DIR__ . "/../../backend/includes/pesan.php";
 
 if (sudah_login()) {
     header("Location: " . BASE_URL . "index.php");
@@ -11,7 +11,7 @@ if (sudah_login()) {
 
 $csrfToken = generate_csrf_token();
 $judul = "Daftar";
-require_once __DIR__ . "../../backend/includes/header.php";
+require_once __DIR__ . "/../../backend/includes/header.php";
 ?>
 <div class="wadah">
     <div class="kotak auth-kotak">
@@ -63,4 +63,4 @@ require_once __DIR__ . "../../backend/includes/header.php";
     </div>
     <script type="text/javascript" src="<?php echo e(url_aset("assets/js/register.js")); ?>"></script>
 </div>
-<?php require_once __DIR__ . "../../backend/includes/footer.php"; ?>
+<?php require_once __DIR__ . "/../../backend/includes/footer.php"; ?>

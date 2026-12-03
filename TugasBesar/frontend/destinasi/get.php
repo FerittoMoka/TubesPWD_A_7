@@ -3,7 +3,7 @@
 header('Content-Type: application/json; charset=utf-8');
 
 // Sesuaikan path jika koneksi.php ada di lokasi lain
-require_once __DIR__ . "../../backend/config/koneksi.php";
+require_once __DIR__ . "/../../backend/config/koneksi.php";
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 if (!$id || $id < 1) {

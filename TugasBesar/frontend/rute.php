@@ -2,8 +2,8 @@
 // Rute jalan untuk peta dan jadwal: jawaban dari cache server, OSRM hanya dihubungi saat cache kosong.
 // GET rute.php?jalur=110.4915,-7.752;110.364203,-7.805285
 // Balasan JSON: { garis: [[lat, lng], ...], km, menit, legs: [{km, menit}, ...] }
-require_once __DIR__ . "../backend/config/koneksi.php";
-require_once __DIR__ . "../backend/includes/rute_cache.php";
+require_once __DIR__ . "/../backend/config/koneksi.php";
+require_once __DIR__ . "/../backend/includes/rute_cache.php";
 
 header("Content-Type: application/json; charset=utf-8");
 header("Cache-Control: private, max-age=300");

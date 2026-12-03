@@ -4,8 +4,8 @@
  * Dibangun di atas auth.php, fungsi.php, dan csrf.php milik proyek ini, jadi tidak ada kerangka kedua.
  * Variabel global yang tersedia setelah file ini dimuat: $conn, dan $USER (setelah wajib_admin()).
  */
-require_once __DIR__ . __DIR__ . "../config/koneksi.php";
-require_once __DIR__ . __DIR__ . "../config/konfigurasi.php";
+require_once __DIR__ . "/../config/koneksi.php";
+require_once __DIR__ . "/../config/konfigurasi.php";
 require_once __DIR__ . "/auth.php";
 require_once __DIR__ . "/csrf.php";
 require_once __DIR__ . "/pesan.php";

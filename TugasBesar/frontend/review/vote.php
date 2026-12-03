@@ -1,10 +1,10 @@
 <?php
 // Tandai / batalkan tanda "Membantu" pada ulasan orang lain. Dipanggil dari destinasi/detail.php
-require_once __DIR__ . "../../backend/config/koneksi.php";
-require_once __DIR__ . "../../backend/includes/auth.php";
-require_once __DIR__ . "../../backend/includes/csrf.php";
-require_once __DIR__ . "../../backend/includes/pesan.php";
-require_once __DIR__ . "../../backend/includes/ulasan_bantuan.php";
+require_once __DIR__ . "/../../backend/config/koneksi.php";
+require_once __DIR__ . "/../../backend/includes/auth.php";
+require_once __DIR__ . "/../../backend/includes/csrf.php";
+require_once __DIR__ . "/../../backend/includes/pesan.php";
+require_once __DIR__ . "/../../backend/includes/ulasan_bantuan.php";
 
 cek_login();
 

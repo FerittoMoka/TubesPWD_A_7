@@ -3,7 +3,7 @@
 /* config() dan konstanta DURASI_* dipakai fungsi di berkas ini dan di rencana_jadwal.php,
    jadi konfigurasi dimuat di sini agar halaman mana pun yang memakai helper ini tidak
    bergantung pada urutan pemuatan berkas pemanggil. */
-require_once __DIR__ . "../config/konfigurasi.php";
+require_once __DIR__ . "/../config/konfigurasi.php";
 
 function e($teks) {
     return htmlspecialchars((string) $teks, ENT_QUOTES, "UTF-8");

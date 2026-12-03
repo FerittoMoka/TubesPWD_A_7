@@ -1,10 +1,10 @@
 <?php
 // Simpan / perbarui ulasan. Dipanggil dari destinasi/detail.php
-require_once __DIR__ . "../../backend/config/koneksi.php";
-require_once __DIR__ . "../../backend/includes/auth.php";
-require_once __DIR__ . "../../backend/includes/csrf.php";
-require_once __DIR__ . "../../backend/includes/pesan.php";
-require_once __DIR__ . "../../backend/includes/foto_ulasan.php";
+require_once __DIR__ . "/../../backend/config/koneksi.php";
+require_once __DIR__ . "/../../backend/includes/auth.php";
+require_once __DIR__ . "/../../backend/includes/csrf.php";
+require_once __DIR__ . "/../../backend/includes/pesan.php";
+require_once __DIR__ . "/../../backend/includes/foto_ulasan.php";
 
 cek_login();
 

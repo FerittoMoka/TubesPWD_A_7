@@ -1,7 +1,7 @@
 <?php
 // Unduh backup database dari panel admin, memakai mysqldump yang sama dengan alat terminal.
 // Berkas dibuat di folder sementara lalu langsung dikirim ke browser; tidak disimpan di webroot.
-require_once __DIR__ . "../../backend/includes/init.php";
+require_once __DIR__ . "/../../backend/includes/init.php";
 wajib_admin();
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
