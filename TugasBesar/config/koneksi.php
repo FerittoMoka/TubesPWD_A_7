@@ -12,6 +12,27 @@ $user = "root";
 $pass = "";
 $db   = "db_wisata";
 
+/*
+ * Kredensial hosting (InfinityFree).
+ * config/koneksi_hosting.php hanya dipakai bila situs dibuka lewat domain hosting yang
+ * terdaftar di berkas itu; di localhost/XAMPP tetap memakai nilai di atas. Berkas kredensial
+ * tidak ikut Git karena memuat password.
+ */
+$berkas_hosting = __DIR__ . "/koneksi_hosting.php";
+if (is_file($berkas_hosting)) {
+    $hosting = include $berkas_hosting;
+    if (is_array($hosting) && !empty($hosting["domain"])) {
+        $nama_host = strtolower(preg_replace("~:\d+$~", "", (string) ($_SERVER["HTTP_HOST"] ?? "")));
+        $domain_hosting = array_map(function ($d) { return strtolower(trim((string) $d)); }, (array) $hosting["domain"]);
+        if ($nama_host !== "" && in_array($nama_host, $domain_hosting, true)) {
+            $host = (string) ($hosting["host"] ?? $host);
+            $user = (string) ($hosting["user"] ?? $user);
+            $pass = (string) ($hosting["pass"] ?? $pass);
+            $db   = (string) ($hosting["db"] ?? $db);
+        }
+    }
+}
+
 /* Endpoint yang menjawab JSON: panduan dikirim sebagai JSON, bukan halaman HTML. */
 if (!function_exists("dolan_minta_json")) {
     function dolan_minta_json() {
@@ -70,6 +91,7 @@ if (!function_exists("tampil_panduan_db")) {
             . '<li>Buka <code>http://localhost/phpmyadmin</code>, pilih tab <strong>Import</strong>.</li>'
             . '<li>Impor file <code>database.sql</code> dari folder proyek. File ini membuat database <code>db_wisata</code> beserta tabel dan data contohnya.</li>'
             . '<li>Pastikan nama database di <code>config/koneksi.php</code> sama dengan yang diimpor (bawaan: <code>db_wisata</code>, user <code>root</code> tanpa password).</li>'
+            . '<li>Bila situs sudah diunggah ke hosting, isi <code>config/koneksi_hosting.php</code> dengan data database dari panel hosting (host, user, password, nama database).</li>'
             . '<li>Muat ulang halaman ini.</li>'
             . '</ol>'
             . '<p class="kaki">Pesan teknis lengkap sudah dicatat di log PHP (<code>error_log</code>) dan tidak ditampilkan di halaman ini.</p>'
